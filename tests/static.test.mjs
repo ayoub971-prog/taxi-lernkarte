@@ -26,6 +26,21 @@ test('Service Worker: alle vorab gespeicherten Dateien existieren, alle Module s
   assert.ok(list.includes('data/pairs.json?v=' + read('sw.js').match(/VERSION = '(\d+)'/)[1]));
 });
 
+
+test('Service Worker: Navigation zu puzzle.html liefert nicht index.html, HTML zuerst aus dem Netz', () => {
+  const sw = read('sw.js');
+  assert.ok(!/mode === 'navigate'\) return e\.respondWith\(caches\.match\('index\.html'\)/.test(sw),
+    'SW darf bei jeder Navigation nicht einfach index.html aus dem Cache geben');
+  assert.match(sw, /function shellName/);
+  assert.match(sw, /function page/);
+  assert.match(sw, /puzzle\.html/);
+  assert.match(sw, /req\.mode === 'navigate'/);
+  assert.match(sw, /caches\.open\(SHELL\)/);
+  const v = sw.match(/const VERSION = '(\d+)'/)[1];
+  assert.ok(sw.includes("puzzle.css?v=" + v) && sw.includes("js/puzzle.js?v=" + v));
+  assert.ok(sw.includes("data/regions.json?v=" + v) && sw.includes("data/regions-ch.json?v=" + v));
+});
+
 test('Manifest: installierbar (Name, start_url, Icons vorhanden, standalone)', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
   assert.equal(m.display, 'standalone'); assert.equal(m.lang, 'de-CH'); assert.ok(m.name && m.short_name && m.start_url);
