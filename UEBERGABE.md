@@ -16,8 +16,9 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 8. Nach jeder Änderung **Version erhöhen** (siehe Abschnitt 7), sonst sehen Handy und iPad die neue Version nicht.
 9. Sag ehrlich, was du **nicht** testen konntest (echtes Samsung, echtes iPad).
 
-## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7), weitere Karten + Schweiz (Version 8), kompaktes Handy-Layout (Version 9), Puzzle-Navigation in der Web-App (Version 10), Puzzle als eigene Startbildschirm-App (Version 11)
+## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7), weitere Karten + Schweiz (Version 8), kompaktes Handy-Layout (Version 9), Puzzle-Navigation in der Web-App (Version 10), Puzzle als eigene Startbildschirm-App (Version 11), Puzzle-Tab in der unteren Leiste (Version 12)
 
+* **Puzzle-Tab in der Leiste (ab Version 12):** `#btn-puzzle` ist ein gleichwertiger Tab in `#nav` (`<a class="nav-btn" href="puzzle.html">`, zwischen Üben und Fahren), nicht mehr in `#map-tools`. `showView` bindet nur `.nav-btn[data-view]`. Leiste mit sechs Tabs: auf 412×915 mind. 48 px hoch, ohne horizontalen Überlauf; im Querformat `--nav-h: 48px`. Tests: `tests/browser-map-layout.mjs` (Leiste, Zoom frei, iPad). Unter Üben und Mehr bleiben die Listen-Links.
 * **Puzzle als eigene App (ab Version 11):** Der grosse rote `#btn-puzzle` unten links ist entfernt (überdeckte Leaflet-Zoom −). Einstieg auf der Karte: kleiner `.tool`-Knopf 🧩 «Puzzle» in `#map-tools` (rechts, gleicher Stil wie Standort/Satellit/Namen). Unter Üben und Mehr bleiben die bisherigen Listen-Links. Eigene PWA: `puzzle.webmanifest` (Name/short_name «Taxi-Puzzle», `start_url` `./puzzle.html?v=…`, `scope` `./puzzle.html`, `id` `./taxi-puzzle` — anders als die Haupt-App `id`/`scope` `./`). Icons `icons/puzzle.svg` / `puzzle-192.png` / `puzzle-512.png` / `puzzle-maskable-512.png`. `puzzle.html` verweist auf dieses Manifest und `apple-mobile-web-app-title` «Taxi-Puzzle». Service Worker speichert Manifest und Icons vor; Navigation-Fix aus Version 10 bleibt. «Zurück» (`#pz-back`) führt nach `index.html`. Tests: `tests/browser-map-layout.mjs` (keine Überlappung mit Zoom, Zoom klickbar, Link zur Puzzle-Seite), `tests/static.test.mjs` (Manifest getrennt). Anleitung «Taxi-Puzzle auf den Startbildschirm»: Abschnitt 6b.
 * **Puzzle in der Web-App (ab Version 10):** Der Service Worker darf Navigationen zu `puzzle.html` nicht mit `index.html` beantworten (`sw.js` `shellName` / `page`: Netz zuerst, offline die richtige Seite). Sonst bleibt man in der installierten App auf der Hauptkarte. `puzzle.js` registriert denselben Service Worker. Regression: `tests/browser-puzzle-sw.mjs` (Klick von der Karte, Touch auf «Zum Puzzle machen», alle Karten im Auswahlfeld, Offline, Upgrade vom alten SW).
 * **Kompaktes Puzzle-Layout (ab Version 9):** Im Hochformat (Ziel: Karte ≥ 75 % der Höhe). Kartenwahl als `<select id="pz-map-select">` in der Kopfzeile (mind. 48 px), Hinweis `#pz-info` / `#pz-tip`, Quellenangabe `#pz-copy` als Overlay auf der Karte, schwebender `#pz-start`. Puzzle-Modus: flachere Teileablage (100 px) und eine Werkzeugzeile ohne Umbruch. Zoom-Knöpfe 40 px (Pinch bleibt). Querformat und iPad: Karte ebenfalls vollflächig, kein seitliches Textfeld mehr. Tests in `tests/browser-puzzle.mjs` (412×915 und iPad 1024×768).
@@ -151,7 +152,7 @@ So legt Ayoub das Puzzle als **eigenes Symbol** neben die Taxi-Lernkarte:
 
 1. Das Handy mit dem Internet verbinden.
 2. In **Chrome** die Puzzle-Seite öffnen: <https://ayoub971-prog.github.io/taxi-lernkarte/puzzle.html>  
-   Oder die Taxi-Lernkarte öffnen und oben rechts auf **🧩 Puzzle** tippen.
+   Oder die Taxi-Lernkarte öffnen und unten in der Leiste auf **🧩 Puzzle** tippen.
 3. Rechts oben auf die **drei Punkte** tippen.
 4. **«Zum Startbildschirm hinzufügen»** oder **«App installieren»** tippen.
 5. Den Namen **«Taxi-Puzzle»** so lassen und hinzufügen.
@@ -164,7 +165,7 @@ Beim ersten Mal die App einmal ganz schliessen und wieder öffnen (manchmal erst
 ## 7. Neue Version veröffentlichen
 
 1. Änderungen machen, `npm test` und die Browser-Tests laufen lassen.
-2. `node tools/bump-version.mjs 12` (Zahl = neue Version; aktuell ist 11). Das setzt `VERSION` in `sw.js`, `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html`, `manifest.webmanifest` und den Modulen.
+2. `node tools/bump-version.mjs 13` (Zahl = neue Version; aktuell ist 12). Das setzt `VERSION` in `sw.js`, `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html`, `manifest.webmanifest` und den Modulen.
 3. `git add -A && git commit -m "..." && git push` (Branch `main`). GitHub Pages baut automatisch.
 4. Prüfen: <https://ayoub971-prog.github.io/taxi-lernkarte/sw.js> zeigt die neue `VERSION`; Dateien wie `js/app.js?v=5` geben 200.
 5. Auf Handy/iPad die App einmal ganz schliessen und neu öffnen (Service Worker wechselt beim zweiten Start). Bei Manifest-Änderungen (z. B. Ausrichtung) die installierte App neu installieren.

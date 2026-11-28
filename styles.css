@@ -18,9 +18,11 @@ a { color: var(--blue); }
 
 /* ---------- Navigation unten ---------- */
 #nav { flex: none; display: flex; background: #fff; border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
-.nav-btn { flex: 1; min-height: var(--nav-h); border: 0; background: none; font-size: 12px; color: var(--muted);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.nav-btn { flex: 1 1 0; min-width: 0; min-height: var(--nav-h); border: 0; background: none; font-size: 12px; color: var(--muted);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 1px 2px;
+  text-decoration: none; white-space: nowrap; overflow: hidden; }
 .nav-btn .ico { font-size: 22px; line-height: 1; }
+a.nav-btn { color: var(--muted); }
 #app[data-view="karte"] .nav-btn[data-view="karte"], #app[data-view="orte"] .nav-btn[data-view="orte"],
 #app[data-view="quiz"] .nav-btn[data-view="quiz"], #app[data-view="fahren"] .nav-btn[data-view="fahren"],
 #app[data-view="mehr"] .nav-btn[data-view="mehr"] { color: var(--red); font-weight: 700; box-shadow: inset 0 3px 0 var(--red); }
@@ -181,8 +183,8 @@ dialog .row .btn { flex: 1; text-align: center; }
 
 /* Querformat (Handy gedreht): schmale Hoehe sparen */
 @media (orientation: landscape) and (max-height: 520px) {
-  :root { --nav-h: 46px; }
-  .nav-btn { flex-direction: row; gap: 6px; font-size: 13px; } .nav-btn .ico { font-size: 18px; }
+  :root { --nav-h: 48px; }
+  .nav-btn { flex-direction: row; gap: 4px; font-size: 12px; } .nav-btn .ico { font-size: 18px; }
   #drive-hud { padding: 4px 12px; } #turn-text { font-size: 16px; } #turn-dist { font-size: 16px; }
   #turn-arrow { width: 32px; height: 32px; }
   #drive-bottom { left: auto; width: min(52%, 460px); }
@@ -478,5 +480,5 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 @media (orientation: landscape) and (max-height: 520px) { #drive-bottom { width: min(500px, 55%); } #drive-meta { max-width: 290px; } }
 
 
-/* Version 11: Puzzle-Knopf sitzt in #map-tools (rechte Spalte), nicht mehr ueber den Zoom-Knoepfen. */
+/* Version 12: Puzzle-Tab in der unteren Leiste (#nav #btn-puzzle), nicht mehr in #map-tools. */
 a.btn { text-decoration: none; }
