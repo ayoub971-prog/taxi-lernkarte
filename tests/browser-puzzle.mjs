@@ -257,17 +257,22 @@ await step('Gewaehlte Karte und Fortschritt bleiben merken', async () => {
   assert.ok(r.placed >= 1, JSON.stringify(r));
 });
 
-await step('Einstieg von der Lernkarte: grosser Puzzle-Knopf ist da und fuehrt zur Puzzle-Seite', async () => {
+await step('Einstieg von der Lernkarte: Puzzle-Knopf in der rechten Spalte fuehrt zur Puzzle-Seite', async () => {
 
   await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
   await waitFor('window.__taxi', 20000);
   await ev(`document.querySelector('#dlg-intro')?.open && document.querySelector('#dlg-intro .btn')?.click()`);
   await waitFor('!document.querySelector("#dlg-intro").open', 5000);
   const r = await ev(`const a = document.querySelector('#btn-puzzle'); const b = a.getBoundingClientRect();
-    return { href: a?.getAttribute('href'), text: a?.textContent, vis: !!(a && b.width > 40 && b.height >= 44 && b.bottom <= innerHeight + 2 && b.top >= -2) }`);
+    const minus = document.querySelector('.leaflet-control-zoom-out')?.getBoundingClientRect();
+    const clash = !!(minus && b.left < minus.right - 2 && b.right > minus.left + 2 && b.top < minus.bottom - 2 && b.bottom > minus.top + 2);
+    return { href: a?.getAttribute('href'), text: a?.textContent, vis: !!(a && b.width > 40 && b.height >= 48 && b.bottom <= innerHeight + 2 && b.top >= -2),
+      inTools: !!(a && a.closest('#map-tools')), clashMinus: clash }`);
   assert.match(r.href, /puzzle\.html/);
   assert.match(r.text, /Puzzle/);
   assert.ok(r.vis, JSON.stringify(r));
+  assert.equal(r.inTools, true, JSON.stringify(r));
+  assert.equal(r.clashMinus, false, 'Puzzle-Knopf verdeckt Zoom-Minus: ' + JSON.stringify(r));
   await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/puzzle.html` });
   await waitFor('window.__puzzle', 15000);
 });

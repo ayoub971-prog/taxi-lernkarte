@@ -12,11 +12,11 @@
   <meta name="theme-color" content="#b71c1c">
   <meta name="referrer" content="strict-origin-when-cross-origin"><!-- OSM verlangt einen Referer fuer Kacheln -->
   <meta name="description" content="Orte lernen für die Taxi-Prüfung: Wädenswil bis Zürich auf OpenStreetMap, mit Quiz.">
-  <link rel="manifest" href="manifest.webmanifest?v=10">
-  <link rel="icon" href="icons/icon.svg?v=10" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=10">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=10">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="manifest" href="manifest.webmanifest?v=11">
+  <link rel="icon" href="icons/icon.svg?v=11" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=11">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <div id="app" data-view="karte" data-mode="normal">
@@ -33,8 +33,8 @@
       <button id="btn-labels" class="tool" type="button" aria-pressed="true" aria-label="Namen ein oder aus">🏷️<span>Namen</span></button>
       <button id="btn-route-a" class="tool route-a" type="button" aria-pressed="false" aria-label="Variante A Autobahn anzeigen">A<span>Autobahn</span></button>
       <button id="btn-route-b" class="tool route-b" type="button" aria-pressed="false" aria-label="Variante B Seestrasse anzeigen">B<span>Seestrasse</span></button>
+      <a id="btn-puzzle" class="tool" href="puzzle.html" aria-label="Regionen-Puzzle">🧩<span>Puzzle</span></a>
     </div>
-    <a id="btn-puzzle" class="puzzle-link" href="puzzle.html">🧩 Regionen-Puzzle</a>
     <div id="legend" hidden>Lernskizze, keine Prüfungsroute</div>
 
     <!-- Frage oben auf der Karte (Quiz) / Hinweise -->
@@ -296,7 +296,7 @@
 </dialog>
 
 <noscript><p style="padding:1rem">Diese App braucht JavaScript.</p></noscript>
-<script src="vendor/leaflet/leaflet.js?v=10"></script>
-<script type="module" src="js/app.js?v=10"></script>
+<script src="vendor/leaflet/leaflet.js?v=11"></script>
+<script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>

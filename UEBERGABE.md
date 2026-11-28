@@ -16,8 +16,9 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 8. Nach jeder Änderung **Version erhöhen** (siehe Abschnitt 7), sonst sehen Handy und iPad die neue Version nicht.
 9. Sag ehrlich, was du **nicht** testen konntest (echtes Samsung, echtes iPad).
 
-## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7), weitere Karten + Schweiz (Version 8), kompaktes Handy-Layout (Version 9), Puzzle-Navigation in der Web-App (Version 10)
+## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7), weitere Karten + Schweiz (Version 8), kompaktes Handy-Layout (Version 9), Puzzle-Navigation in der Web-App (Version 10), Puzzle als eigene Startbildschirm-App (Version 11)
 
+* **Puzzle als eigene App (ab Version 11):** Der grosse rote `#btn-puzzle` unten links ist entfernt (überdeckte Leaflet-Zoom −). Einstieg auf der Karte: kleiner `.tool`-Knopf 🧩 «Puzzle» in `#map-tools` (rechts, gleicher Stil wie Standort/Satellit/Namen). Unter Üben und Mehr bleiben die bisherigen Listen-Links. Eigene PWA: `puzzle.webmanifest` (Name/short_name «Taxi-Puzzle», `start_url` `./puzzle.html?v=…`, `scope` `./puzzle.html`, `id` `./taxi-puzzle` — anders als die Haupt-App `id`/`scope` `./`). Icons `icons/puzzle.svg` / `puzzle-192.png` / `puzzle-512.png` / `puzzle-maskable-512.png`. `puzzle.html` verweist auf dieses Manifest und `apple-mobile-web-app-title` «Taxi-Puzzle». Service Worker speichert Manifest und Icons vor; Navigation-Fix aus Version 10 bleibt. «Zurück» (`#pz-back`) führt nach `index.html`. Tests: `tests/browser-map-layout.mjs` (keine Überlappung mit Zoom, Zoom klickbar, Link zur Puzzle-Seite), `tests/static.test.mjs` (Manifest getrennt). Anleitung «Taxi-Puzzle auf den Startbildschirm»: Abschnitt 6b.
 * **Puzzle in der Web-App (ab Version 10):** Der Service Worker darf Navigationen zu `puzzle.html` nicht mit `index.html` beantworten (`sw.js` `shellName` / `page`: Netz zuerst, offline die richtige Seite). Sonst bleibt man in der installierten App auf der Hauptkarte. `puzzle.js` registriert denselben Service Worker. Regression: `tests/browser-puzzle-sw.mjs` (Klick von der Karte, Touch auf «Zum Puzzle machen», alle Karten im Auswahlfeld, Offline, Upgrade vom alten SW).
 * **Kompaktes Puzzle-Layout (ab Version 9):** Im Hochformat (Ziel: Karte ≥ 75 % der Höhe). Kartenwahl als `<select id="pz-map-select">` in der Kopfzeile (mind. 48 px), Hinweis `#pz-info` / `#pz-tip`, Quellenangabe `#pz-copy` als Overlay auf der Karte, schwebender `#pz-start`. Puzzle-Modus: flachere Teileablage (100 px) und eine Werkzeugzeile ohne Umbruch. Zoom-Knöpfe 40 px (Pinch bleibt). Querformat und iPad: Karte ebenfalls vollflächig, kein seitliches Textfeld mehr. Tests in `tests/browser-puzzle.mjs` (412×915 und iPad 1024×768).
 * **Weitere Puzzle-Karten (ab Version 8): Auswahl oben auf `puzzle.html` (`#pz-maps`): Lerngebiet (Standard, unverändert) plus Kanton Zürich (12 Bezirke), Kanton Zug (11 Gemeinden), Kanton St. Gallen (8 Wahlkreise), Kanton Schwyz (6 Bezirke), Schweiz – Kantone (26). Daten in `data/regions-zh.json` usw., erst beim Auswählen geladen (`js/puzzle.js` `selectMap` / `loadMapData`). Katalog, Beschriftung (`pieceLabel`: Kantone Kürzel + Name je nach Platz) und Speicher (`STORE_KEY` `taxi-puzzle-v8`, gewählte Karte, Fortschritt, Bestzeit) in `js/puzzle-logic.js`. Bau: `tools/build-region-maps.mjs` (eine Overpass-Abfrage pro Datei, 20 s Pause). Zoom ohne Mindeststufe 10, damit die Schweiz und grosse Kantone passen. Tests: `tests/puzzle.test.mjs` (pro Karte), `tests/browser-puzzle.mjs` (pro Karte Screenshot in Arbeit, Fortschritt merken).
@@ -129,6 +130,7 @@ Die App selber ruft im Betrieb **nur** `tile.openstreetmap.org`, `tiles.openfree
 npm test                              # Node-Tests (55): Orte, Quiz, Lernstand, Routen, Service Worker, Spiel-Kern (Graph, Dijkstra, Physik, Autopilot, Missionen)
 node tests/browser-smoke.mjs          # echter Chrome headless, 2D, Handyformat, Screenshots nach /workspace/taxi-shots
 node tests/browser-2d.mjs             # Auslieferung ohne 3D: Namen, Spielmodus 2D (Touch, Mehrfinger), Zoom während der Fahrt, Übersicht, Minikarte, iPad-/Handy-Layouts, Bildrate (12 Schritte)
+node tests/browser-map-layout.mjs   # Puzzle-Knopf und Zoom ohne Ueberlappung, Zoom klickbar
 node tests/browser-puzzle.mjs        # Regionen-Puzzle: Karte, Mischen, Einrasten, Fertig (OSM-Kacheln, Internet)
 node tests/browser-navi.mjs          # Navi-Look: Banner, Neuberechnung, Layout ohne Überdeckung (5 Grössen), Satellit 2D + Fahrersicht, Zentrieren (braucht Internet für Fahrersicht/Satellit)
 node tests/browser-ban.mjs           # Fahrverbot: Panel, «Selber steuern», Sperre, Markierung 2D und Fahrersicht (Fahrersicht braucht Internet)
@@ -143,10 +145,26 @@ python3 tests/webkit-smoke.py         # WebKit (Playwright): Fehler, Layout, Tou
 * Der Willkommensdialog `#dlg-intro` erscheint 300 ms nach dem Start und blockiert Klicks: Tests setzen `introSeen` oder klicken «Verstanden».
 * Hinweis: Wenn du Dateien hinzufügst, trage sie in `ASSETS` in `sw.js` ein (der Test meldet fehlende).
 
+## 6b. Taxi-Puzzle auf den Startbildschirm (Samsung, Chrome)
+
+So legt Ayoub das Puzzle als **eigenes Symbol** neben die Taxi-Lernkarte:
+
+1. Das Handy mit dem Internet verbinden.
+2. In **Chrome** die Puzzle-Seite öffnen: <https://ayoub971-prog.github.io/taxi-lernkarte/puzzle.html>  
+   Oder die Taxi-Lernkarte öffnen und oben rechts auf **🧩 Puzzle** tippen.
+3. Rechts oben auf die **drei Punkte** tippen.
+4. **«Zum Startbildschirm hinzufügen»** oder **«App installieren»** tippen.
+5. Den Namen **«Taxi-Puzzle»** so lassen und hinzufügen.
+6. Auf dem Startbildschirm erscheint ein eigenes Puzzle-Symbol. Die Taxi-Lernkarte bleibt daneben, wenn sie schon installiert ist.
+
+Beim ersten Mal die App einmal ganz schliessen und wieder öffnen (manchmal erst beim zweiten Start). Ohne Internet geht es danach, sobald die Seite einmal geladen wurde.
+
+**iPad (Safari):** Die gleiche Puzzle-Seite öffnen, auf die Teilen-Taste tippen, dann **«Zum Home-Bildschirm»**.
+
 ## 7. Neue Version veröffentlichen
 
 1. Änderungen machen, `npm test` und die Browser-Tests laufen lassen.
-2. `node tools/bump-version.mjs 11` (Zahl = neue Version; aktuell ist 10). Das setzt `VERSION` in `sw.js`, `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html`, `manifest.webmanifest` und den Modulen.
+2. `node tools/bump-version.mjs 12` (Zahl = neue Version; aktuell ist 11). Das setzt `VERSION` in `sw.js`, `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html`, `manifest.webmanifest` und den Modulen.
 3. `git add -A && git commit -m "..." && git push` (Branch `main`). GitHub Pages baut automatisch.
 4. Prüfen: <https://ayoub971-prog.github.io/taxi-lernkarte/sw.js> zeigt die neue `VERSION`; Dateien wie `js/app.js?v=5` geben 200.
 5. Auf Handy/iPad die App einmal ganz schliessen und neu öffnen (Service Worker wechselt beim zweiten Start). Bei Manifest-Änderungen (z. B. Ausrichtung) die installierte App neu installieren.

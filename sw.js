@@ -4,12 +4,13 @@
 //    KEIN Vorab-Laden ganzer Gebiete (OSM-Kachelregeln). Beim allerersten Ansehen eines Ausschnitts braucht es Internet.
 //  - Satellit (swisstopo SWISSIMAGE, wmts.geo.admin.ch): ebenfalls nur angesehene Kacheln (max. 400, 7 Tage), kein Vorab-Laden.
 //  - Regionen-Puzzle (puzzle.html): Karte, Logik, regions.json und regions-zh/zg/sg/sz/ch.json liegen in der Huelle.
+//    Eigene installierbare App: puzzle.webmanifest + Puzzle-Icons, start_url puzzle.html.
 //    Navigation zu puzzle.html darf NICHT index.html liefern (sonst oeffnet sich das Puzzle in der installierten App nicht).
 //    HTML-Seiten (index.html, puzzle.html) werden zuerst aus dem Netz geholt, offline aus dem Cache der richtigen Seite.
 //  - 3D-Ansicht: Vektorkacheln, Stil, Schriften und Symbole von tiles.openfreemap.org werden ebenfalls nur gemerkt, wenn du sie
 //    angesehen hast (max. 600 Dateien, 7 Tage). Auch hier: kein Vorab-Laden.
 // NEUE VERSION VEROEFFENTLICHEN: VERSION erhoehen (am einfachsten: node tools/bump-version.mjs 2).
-const VERSION = '10';
+const VERSION = '11';
 const SHELL = `taxi-lernkarte-shell-v${VERSION}`;
 const TILES = 'taxi-lernkarte-tiles';
 const MAX_TILES = 400;
@@ -20,14 +21,15 @@ const MAX_STILES = 400;
 const TILE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 const ASSETS = [
-  './', 'index.html', 'puzzle.html', 'puzzle.css?v=10', 'styles.css?v=10', 'manifest.webmanifest?v=10',
-  'icons/icon.svg?v=10', 'icons/icon-192.png?v=10', 'icons/icon-512.png?v=10', 'icons/icon-maskable-512.png?v=10',
-  'vendor/leaflet/leaflet.css?v=10', 'vendor/leaflet/leaflet.js?v=10',
+  './', 'index.html', 'puzzle.html', 'puzzle.css?v=11', 'styles.css?v=11', 'manifest.webmanifest?v=11', 'puzzle.webmanifest?v=11',
+  'icons/icon.svg?v=11', 'icons/icon-192.png?v=11', 'icons/icon-512.png?v=11', 'icons/icon-maskable-512.png?v=11',
+  'icons/puzzle.svg?v=11', 'icons/puzzle-192.png?v=11', 'icons/puzzle-512.png?v=11', 'icons/puzzle-maskable-512.png?v=11',
+  'vendor/leaflet/leaflet.css?v=11', 'vendor/leaflet/leaflet.js?v=11',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
-  'js/app.js?v=10', 'js/places.js?v=10', 'js/geo.js?v=10', 'js/quiz.js?v=10', 'js/store.js?v=10', 'js/progress.js?v=10', 'js/repeat.js?v=10',
-  'js/drive.js?v=10', 'js/drivemode.js?v=10', 'js/map3d.js?v=10', 'js/labels.js?v=10', 'js/game.js?v=10', 'js/gamemode.js?v=10', 'js/overview.js?v=10', 'js/zoomctl.js?v=10', 'js/restrict.js?v=10', 'js/navi.js?v=10', 'js/sat.js?v=10', 'js/puzzle-logic.js?v=10', 'js/puzzle.js?v=10', 'js/controls.js?v=10', 'js/quizmode.js?v=10', 'js/ui.js?v=10',
-  'vendor/maplibre/maplibre-gl.css?v=10', 'vendor/maplibre/maplibre-gl.js?v=10',
-  'data/routes-ab.json?v=10', 'data/pairs.json?v=10', 'data/graph.json?v=10', 'data/noentry.json?v=10', 'data/regions.json?v=10', 'data/regions-zh.json?v=10', 'data/regions-zg.json?v=10', 'data/regions-sg.json?v=10', 'data/regions-sz.json?v=10', 'data/regions-ch.json?v=10',
+  'js/app.js?v=11', 'js/places.js?v=11', 'js/geo.js?v=11', 'js/quiz.js?v=11', 'js/store.js?v=11', 'js/progress.js?v=11', 'js/repeat.js?v=11',
+  'js/drive.js?v=11', 'js/drivemode.js?v=11', 'js/map3d.js?v=11', 'js/labels.js?v=11', 'js/game.js?v=11', 'js/gamemode.js?v=11', 'js/overview.js?v=11', 'js/zoomctl.js?v=11', 'js/restrict.js?v=11', 'js/navi.js?v=11', 'js/sat.js?v=11', 'js/puzzle-logic.js?v=11', 'js/puzzle.js?v=11', 'js/controls.js?v=11', 'js/quizmode.js?v=11', 'js/ui.js?v=11',
+  'vendor/maplibre/maplibre-gl.css?v=11', 'vendor/maplibre/maplibre-gl.js?v=11',
+  'data/routes-ab.json?v=11', 'data/pairs.json?v=11', 'data/graph.json?v=11', 'data/noentry.json?v=11', 'data/regions.json?v=11', 'data/regions-zh.json?v=11', 'data/regions-zg.json?v=11', 'data/regions-sg.json?v=11', 'data/regions-sz.json?v=11', 'data/regions-ch.json?v=11',
 ];
 
 self.addEventListener('install', (e) => {

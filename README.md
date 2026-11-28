@@ -8,7 +8,9 @@ Live: <https://ayoub971-prog.github.io/taxi-lernkarte/>
 
 ## Funktionen
 
-> **Stand Version 10:** **Puzzle öffnet sich in der App.** Der Service Worker liefert beim Öffnen von `puzzle.html` nicht mehr die Hauptseite. In der installierten Web-App (Startbildschirm) führt «Regionen-Puzzle» jetzt auf die Puzzle-Seite, auch offline nach dem ersten Laden. HTML-Seiten werden zuerst aus dem Netz geholt, damit eine neue Version ankommt. «Zum Puzzle machen» liegt sicher über der Karte.
+> **Stand Version 11:** **Puzzle-Knopf rechts, eigene Puzzle-App.** Der grosse rote Knopf «Regionen-Puzzle» unten links ist weg (er hat die Zoom-Knöpfe verdeckt). Stattdessen gibt es in der rechten Spalte (neben Standort, Satellit, Namen) einen kleinen Knopf 🧩 «Puzzle». Die Puzzle-Seite ist eine eigene Web-App: Manifest `puzzle.webmanifest`, Name «Taxi-Puzzle», eigenes Symbol. Man kann sie zusätzlich zur Taxi-Lernkarte auf den Startbildschirm legen. «Zurück» führt zur Karte.
+>
+> **Version 10:** **Puzzle öffnet sich in der App.** Der Service Worker liefert beim Öffnen von `puzzle.html` nicht mehr die Hauptseite. In der installierten Web-App (Startbildschirm) führt «Regionen-Puzzle» jetzt auf die Puzzle-Seite, auch offline nach dem ersten Laden. HTML-Seiten werden zuerst aus dem Netz geholt, damit eine neue Version ankommt. «Zum Puzzle machen» liegt sicher über der Karte.
 >
 > **Version 9:** **Mehr Karte auf dem Handy.** Die Puzzle-Seite nutzt im Hochformat mindestens etwa 75 % der Höhe für die Karte (Vorschau und Puzzle). Die Kartenwahl ist ein einziges grosses Auswahlfeld in der Kopfzeile neben «Zurück», der Hinweis steckt hinter ⓘ, die Quellenangabe liegt klein auf der Karte, der Puzzle-Knopf schwebt unten über der Karte. Zoom-Knöpfe sind etwas kleiner (Pinch-Zoom bleibt). Tippflächen bleiben mindestens 48 px, die Schrift lesbar.
 >
@@ -146,6 +148,7 @@ npm test          # Node-Tests: Orte (Rechteck, Dubletten), Distanz/Quiz, Lernst
 npm run smoke     # echter Chrome (headless): 2D-Test und Spiel-Test in 2D (Touch, Übersicht, iPad-Grössen, Bildrate); Screenshots in /workspace/taxi-shots und /workspace/taxi-shots/v2
 node tests/browser-view.mjs   # Fahrersicht (braucht Internet): Bearing = Heading, Pitch, Umschalter, Fallback, Zoom, Übersicht, Layouts, Bildrate
 node tests/browser-3d.mjs   # nur für die alte 3D-Ansicht mit Gebäuden (braucht Internet, öffnet die App mit ?3d=1)
+node tests/browser-map-layout.mjs  # Puzzle-Knopf und Zoom ohne Ueberlappung (braucht Internet fuer OSM-Kacheln)
 node tests/browser-puzzle.mjs  # Regionen-Puzzle: Karte, Mischen, Einrasten, Fertig (braucht Internet fuer OSM-Kacheln)
 node tests/browser-navi.mjs  # Navi-Look: Banner, Neuberechnung, Layout ohne Überdeckung (5 Grössen), Satellit 2D + Fahrersicht, Zentrieren (Fahrersicht/Satellit brauchen Internet)
 node tests/browser-ban.mjs   # Fahrverbot: Panel-Reihenfolge, «Selber steuern», Sperre (Text, Vibration, Punktabzug), Markierung in 2D und Fahrersicht (Fahrersicht braucht Internet)

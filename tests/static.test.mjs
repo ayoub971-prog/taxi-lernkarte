@@ -12,7 +12,7 @@ const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).map((f) => 'js/' + f);
 test('Version: sw.js, app.js und alle ?v= stimmen ueberein', () => {
   const v = read('sw.js').match(/const VERSION = '(\d+)'/)[1];
   assert.equal(read('js/app.js').match(/APP_VERSION = '(\d+)'/)[1], v);
-  for (const f of ['index.html', 'puzzle.html', 'puzzle.css', 'manifest.webmanifest', 'sw.js', ...jsFiles]) {
+  for (const f of ['index.html', 'puzzle.html', 'puzzle.css', 'manifest.webmanifest', 'puzzle.webmanifest', 'sw.js', ...jsFiles]) {
     const found = [...read(f).matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
     assert.ok(found.every((x) => x === v), `${f}: uneinheitliche ?v= (${[...new Set(found)]}) statt ${v}`);
   }
@@ -46,6 +46,29 @@ test('Manifest: installierbar (Name, start_url, Icons vorhanden, standalone)', (
   assert.equal(m.display, 'standalone'); assert.equal(m.lang, 'de-CH'); assert.ok(m.name && m.short_name && m.start_url);
   assert.ok(m.icons.some((i) => i.sizes === '192x192') && m.icons.some((i) => i.sizes === '512x512') && m.icons.some((i) => i.purpose === 'maskable'));
   for (const i of m.icons) assert.ok(fs.existsSync(path.join(ROOT, i.src.split('?')[0])), i.src);
+});
+
+test('Puzzle-Manifest: eigene installierbare App, getrennt von der Haupt-App', () => {
+  const main = JSON.parse(read('manifest.webmanifest'));
+  const pz = JSON.parse(read('puzzle.webmanifest'));
+  assert.equal(pz.name, 'Taxi-Puzzle');
+  assert.equal(pz.short_name, 'Taxi-Puzzle');
+  assert.equal(pz.display, 'standalone');
+  assert.equal(pz.lang, 'de-CH');
+  assert.match(pz.start_url, /puzzle\.html/);
+  assert.match(pz.scope, /puzzle\.html/);
+  assert.ok(pz.id && pz.id !== main.id, 'id muss sich von der Haupt-App unterscheiden');
+  assert.ok(pz.scope !== main.scope, 'scope muss sich von der Haupt-App unterscheiden');
+  assert.ok(pz.icons.some((i) => i.sizes === '192x192') && pz.icons.some((i) => i.sizes === '512x512') && pz.icons.some((i) => i.purpose === 'maskable'));
+  for (const i of pz.icons) assert.ok(fs.existsSync(path.join(ROOT, i.src.split('?')[0])), i.src);
+  const html = read('puzzle.html');
+  assert.match(html, /puzzle\.webmanifest/);
+  assert.match(html, /apple-mobile-web-app-title" content="Taxi-Puzzle"/);
+  assert.match(html, /icons\/puzzle-192\.png/);
+  const sw = read('sw.js');
+  const v = sw.match(/const VERSION = '(\d+)'/)[1];
+  assert.ok(sw.includes('puzzle.webmanifest?v=' + v));
+  assert.ok(sw.includes('icons/puzzle-192.png?v=' + v));
 });
 
 test('Leaflet liegt lokal, keine CDN-/Fremd-Skripte, nur erlaubte Server im Code', () => {

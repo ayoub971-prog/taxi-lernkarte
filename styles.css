@@ -29,6 +29,7 @@ a { color: var(--blue); }
 #map-tools { position: absolute; top: 10px; right: 10px; z-index: 500; display: flex; flex-direction: column; gap: 8px; }
 .tool { width: 56px; min-height: 56px; border-radius: 14px; border: 1px solid var(--line); background: #fff; box-shadow: 0 2px 6px #0003;
   font-size: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; line-height: 1.1; }
+a.tool { text-decoration: none; color: inherit; box-sizing: border-box; }
 .tool span { font-size: 10px; color: var(--muted); }
 .tool[aria-pressed="false"] { opacity: .65; }
 .tool[aria-pressed="true"] { border-color: var(--red); box-shadow: 0 0 0 2px var(--red), 0 2px 6px #0003; opacity: 1; }
@@ -477,8 +478,5 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 @media (orientation: landscape) and (max-height: 520px) { #drive-bottom { width: min(500px, 55%); } #drive-meta { max-width: 290px; } }
 
 
-/* Version 7: Einstieg Regionen-Puzzle */
+/* Version 11: Puzzle-Knopf sitzt in #map-tools (rechte Spalte), nicht mehr ueber den Zoom-Knoepfen. */
 a.btn { text-decoration: none; }
-#btn-puzzle { position: absolute; left: 10px; bottom: 36px; z-index: 500; background: var(--red); color: #fff; border: 0; border-radius: 14px;
-  min-height: 52px; padding: 10px 16px; font-weight: 800; font-size: 16px; box-shadow: 0 2px 8px #0004; }
-#app:not([data-mode="normal"]) #btn-puzzle, #app:not([data-view="karte"]) #btn-puzzle { display: none; }

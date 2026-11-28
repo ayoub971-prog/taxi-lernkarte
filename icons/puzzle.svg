@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#f4efe6"/>
+  <path d="M0 330 C120 290 200 380 320 340 S470 300 512 320 V512 H0Z" fill="#cfe6f5"/>
+  <path d="M60 120 H452 M60 220 H452 M150 40 V470 M330 40 V470" stroke="#fff" stroke-width="22" fill="none"/>
+  <path fill="#c62828" stroke="#7f0000" stroke-width="10" stroke-linejoin="round" d="
+    M 148 148
+    H 214
+    C 214 148 214 92 256 92
+    C 298 92 298 148 298 148
+    H 364
+    V 214
+    C 364 214 420 214 420 256
+    C 420 298 364 298 364 298
+    V 364
+    H 298
+    C 298 364 298 420 256 420
+    C 214 420 214 364 214 364
+    H 148
+    V 298
+    C 148 298 92 298 92 256
+    C 92 214 148 214 148 214
+    Z"/>
+</svg>
