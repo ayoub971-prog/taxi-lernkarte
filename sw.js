@@ -7,7 +7,7 @@
 //  - 3D-Ansicht: Vektorkacheln, Stil, Schriften und Symbole von tiles.openfreemap.org werden ebenfalls nur gemerkt, wenn du sie
 //    angesehen hast (max. 600 Dateien, 7 Tage). Auch hier: kein Vorab-Laden.
 // NEUE VERSION VEROEFFENTLICHEN: VERSION erhoehen (am einfachsten: node tools/bump-version.mjs 2).
-const VERSION = '8';
+const VERSION = '9';
 const SHELL = `taxi-lernkarte-shell-v${VERSION}`;
 const TILES = 'taxi-lernkarte-tiles';
 const MAX_TILES = 400;
@@ -18,14 +18,14 @@ const MAX_STILES = 400;
 const TILE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 const ASSETS = [
-  './', 'index.html', 'puzzle.html', 'puzzle.css?v=8', 'styles.css?v=8', 'manifest.webmanifest?v=8',
-  'icons/icon.svg?v=8', 'icons/icon-192.png?v=8', 'icons/icon-512.png?v=8', 'icons/icon-maskable-512.png?v=8',
-  'vendor/leaflet/leaflet.css?v=8', 'vendor/leaflet/leaflet.js?v=8',
+  './', 'index.html', 'puzzle.html', 'puzzle.css?v=9', 'styles.css?v=9', 'manifest.webmanifest?v=9',
+  'icons/icon.svg?v=9', 'icons/icon-192.png?v=9', 'icons/icon-512.png?v=9', 'icons/icon-maskable-512.png?v=9',
+  'vendor/leaflet/leaflet.css?v=9', 'vendor/leaflet/leaflet.js?v=9',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
-  'js/app.js?v=8', 'js/places.js?v=8', 'js/geo.js?v=8', 'js/quiz.js?v=8', 'js/store.js?v=8', 'js/progress.js?v=8', 'js/repeat.js?v=8',
-  'js/drive.js?v=8', 'js/drivemode.js?v=8', 'js/map3d.js?v=8', 'js/labels.js?v=8', 'js/game.js?v=8', 'js/gamemode.js?v=8', 'js/overview.js?v=8', 'js/zoomctl.js?v=8', 'js/restrict.js?v=8', 'js/navi.js?v=8', 'js/sat.js?v=8', 'js/puzzle-logic.js?v=8', 'js/puzzle.js?v=8', 'js/controls.js?v=8', 'js/quizmode.js?v=8', 'js/ui.js?v=8',
-  'vendor/maplibre/maplibre-gl.css?v=8', 'vendor/maplibre/maplibre-gl.js?v=8',
-  'data/routes-ab.json?v=8', 'data/pairs.json?v=8', 'data/graph.json?v=8', 'data/noentry.json?v=8', 'data/regions.json?v=8', 'data/regions-zh.json?v=8', 'data/regions-zg.json?v=8', 'data/regions-sg.json?v=8', 'data/regions-sz.json?v=8', 'data/regions-ch.json?v=8',
+  'js/app.js?v=9', 'js/places.js?v=9', 'js/geo.js?v=9', 'js/quiz.js?v=9', 'js/store.js?v=9', 'js/progress.js?v=9', 'js/repeat.js?v=9',
+  'js/drive.js?v=9', 'js/drivemode.js?v=9', 'js/map3d.js?v=9', 'js/labels.js?v=9', 'js/game.js?v=9', 'js/gamemode.js?v=9', 'js/overview.js?v=9', 'js/zoomctl.js?v=9', 'js/restrict.js?v=9', 'js/navi.js?v=9', 'js/sat.js?v=9', 'js/puzzle-logic.js?v=9', 'js/puzzle.js?v=9', 'js/controls.js?v=9', 'js/quizmode.js?v=9', 'js/ui.js?v=9',
+  'vendor/maplibre/maplibre-gl.css?v=9', 'vendor/maplibre/maplibre-gl.js?v=9',
+  'data/routes-ab.json?v=9', 'data/pairs.json?v=9', 'data/graph.json?v=9', 'data/noentry.json?v=9', 'data/regions.json?v=9', 'data/regions-zh.json?v=9', 'data/regions-zg.json?v=9', 'data/regions-sg.json?v=9', 'data/regions-sz.json?v=9', 'data/regions-ch.json?v=9',
 ];
 
 self.addEventListener('install', (e) => {

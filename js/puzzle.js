@@ -1,5 +1,5 @@
 // Regionen-Puzzle: zuerst die echte OSM-Karte, dann Teile aus den Regionsgrenzen.
-import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=8';
+import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=9';
 
 const COLORS = ['#c62828', '#1565c0', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#ad1457', '#283593', '#558b2f', '#00897b', '#f9a825', '#5d4037', '#0277bd', '#6d4c41', '#4527a0', '#c2185b', '#37474f', '#00695c', '#e65100', '#1a237e', '#33691e'];
 
@@ -13,7 +13,7 @@ let data, regions, ids, byId, geoBbox;
 
 async function loadMapData(spec) {
   if (dataCache.has(spec.id)) return dataCache.get(spec.id);
-  const d = await (await fetch(`${spec.file}?v=8`)).json();
+  const d = await (await fetch(`${spec.file}?v=9`)).json();
   dataCache.set(spec.id, d);
   return d;
 }
@@ -170,7 +170,7 @@ function applyDiff() {
 
 function trayScale(piece) {
   const landscape = matchMedia('(orientation: landscape) and (max-height: 700px)').matches || (innerWidth >= 900 && innerWidth > innerHeight);
-  const maxW = landscape ? 200 : 140, maxH = landscape ? 110 : 104;
+  const maxW = landscape ? 200 : 140, maxH = landscape ? 110 : 86;
   return Math.min(1, maxW / piece.w, maxH / piece.h);
 }
 
@@ -478,6 +478,22 @@ viewEl.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 $('#pz-start').addEventListener('click', () => startPuzzle());
+$('#pz-info').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const tip = $('#pz-tip');
+  const intro = $('#pz-intro');
+  const open = tip.hidden;
+  tip.textContent = intro.textContent;
+  tip.hidden = !open;
+  $('#pz-info').setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+document.addEventListener('click', (e) => {
+  const tip = $('#pz-tip');
+  if (!tip || tip.hidden) return;
+  if (e.target.closest('#pz-tip, #pz-info')) return;
+  tip.hidden = true;
+  $('#pz-info').setAttribute('aria-expanded', 'false');
+});
 $('#pz-again').addEventListener('click', () => { delete store.progress[currentMap.id]; persist(); $('#pz-done').hidden = true; setMode('map'); setTimeout(() => startPuzzle(), 80); });
 $('#pz-to-map').addEventListener('click', () => { $('#pz-done').hidden = true; setMode('map'); });
 $('#pz-hint').addEventListener('click', () => { hintOn = !hintOn; applyDiff(); });
@@ -532,17 +548,20 @@ addEventListener('resize', () => {
 
 
 function renderPicker() {
-  const nav = $('#pz-maps');
-  nav.innerHTML = '';
-  for (const m of MAPS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.dataset.id = m.id;
-    b.textContent = m.title;
-    b.setAttribute('aria-pressed', m.id === currentMap.id ? 'true' : 'false');
-    b.addEventListener('click', () => selectMap(m.id));
-    nav.appendChild(b);
+  const sel = $('#pz-map-select');
+  const cur = sel.value;
+  if (!sel.options.length) {
+    for (const m of MAPS) {
+      const o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = m.title;
+      sel.appendChild(o);
+    }
+    sel.addEventListener('change', () => selectMap(sel.value));
   }
+  if (sel.value !== currentMap.id) sel.value = currentMap.id;
+  const tip = $('#pz-tip');
+  if (tip && !tip.hidden && $('#pz-intro')) tip.textContent = $('#pz-intro').textContent;
 }
 
 async function selectMap(id, { force = false } = {}) {
@@ -558,6 +577,7 @@ async function selectMap(id, { force = false } = {}) {
   $('#pz-intro').textContent = spec.intro;
   $('#pz-title').textContent = spec.title;
   updateStartButton();
+  const tip = $('#pz-tip'); if (tip) { tip.hidden = true; $('#pz-info').setAttribute('aria-expanded', 'false'); }
   applyData(await loadMapData(spec));
   drawOverlays();
   fitArea();
@@ -588,7 +608,7 @@ window.__puzzle = {
   get targets() { return targets; },
   start: () => startPuzzle(),
   select: (id) => selectMap(id, { force: true }),
-  resetProgress() { delete store.progress[currentMap.id]; persist(); },
+  resetProgress() { delete store.progress[currentMap.id]; persist(); updateStartButton(); },
   placeCorrect(id) {
     const p = pieces[id];
     if (!p || p.placed) return false;

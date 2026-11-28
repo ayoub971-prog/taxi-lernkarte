@@ -11,31 +11,37 @@
   <meta name="theme-color" content="#b71c1c">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Karten-Puzzle: Lerngebiet, Kantone Zürich, Zug, St. Gallen, Schwyz und die Schweiz – anschauen, dann zusammensetzen.">
-  <link rel="manifest" href="manifest.webmanifest?v=8">
-  <link rel="icon" href="icons/icon.svg?v=8" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=8">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=8">
-  <link rel="stylesheet" href="styles.css?v=8">
-  <link rel="stylesheet" href="puzzle.css?v=8">
+  <link rel="manifest" href="manifest.webmanifest?v=9">
+  <link rel="icon" href="icons/icon.svg?v=9" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=9">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="puzzle.css?v=9">
 </head>
 <body id="puzzle" data-mode="map">
   <header id="pz-bar">
     <a href="index.html" class="btn" id="pz-back">← Zurück</a>
-    <h1 id="pz-title">Regionen-Puzzle</h1>
+    <label class="pz-pick">
+      <span class="visually-hidden">Karte wählen</span>
+      <select id="pz-map-select" aria-label="Karte wählen"></select>
+    </label>
+    <h1 id="pz-title" class="visually-hidden">Regionen-Puzzle</h1>
+    <button id="pz-info" class="btn icon-btn" type="button" aria-label="Hinweis zur gewählten Karte" aria-expanded="false">ⓘ</button>
     <div id="pz-stats" hidden>
       <b id="pz-count">0/0</b>
       <span id="pz-time">0:00</span>
     </div>
   </header>
-  <nav id="pz-maps" aria-label="Karte wählen"></nav>
+  <div id="pz-tip" hidden role="dialog" aria-labelledby="pz-intro"></div>
 
   <main id="pz-main">
     <section id="pz-map-wrap" aria-label="Karte der Regionen">
       <div id="map" role="application" aria-label="Lerngebiet mit Regionsgrenzen"></div>
       <div id="pz-map-actions">
-        <p class="hint" id="pz-intro">Schau dir die Karte an: die Teile sind die wichtigen Regionen (Gemeinden am linken Zürichseeufer und die Zürcher Stadtkreise). Wenn du soweit bist:</p>
-        <button id="pz-start" class="btn primary big" type="button">🧩 Zum Puzzle machen</button>
+        <p class="hint" id="pz-intro" hidden>Schau dir die Karte an: die Teile sind die wichtigen Regionen (Gemeinden am linken Zürichseeufer und die Zürcher Stadtkreise). Wenn du soweit bist:</p>
+        <button id="pz-start" class="btn primary" type="button">🧩 Zum Puzzle machen</button>
       </div>
+      <p id="pz-copy">Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Regionen aus OSM-Grenzen (ODbL)</p>
     </section>
 
     <section id="pz-play" hidden>
@@ -47,14 +53,14 @@
   </main>
 
   <footer id="pz-tools" hidden>
-    <button id="pz-hint" class="btn" type="button" aria-pressed="false">💡 Hilfe (Umriss)</button>
+    <button id="pz-hint" class="btn" type="button" aria-label="Hilfe: Umriss zeigen" aria-pressed="false">💡 Hilfe</button>
     <button id="pz-peek" class="btn" type="button">🗺️ Karte</button>
-    <button id="pz-shuffle" class="btn" type="button">🔀 Neu mischen</button>
-    <label class="field" id="pz-diff-wrap">Schwierigkeit
-      <select id="pz-diff">
-        <option value="easy">Leicht: Namen und Umrisse</option>
-        <option value="medium" selected>Mittel: Namen, Umrisse ohne Slot-Text</option>
-        <option value="hard">Schwer: ohne Namen, ohne Umrisse</option>
+    <button id="pz-shuffle" class="btn" type="button" aria-label="Neu mischen">🔀 Mischen</button>
+    <label class="field" id="pz-diff-wrap"><span class="visually-hidden">Schwierigkeit</span>
+      <select id="pz-diff" aria-label="Schwierigkeit" title="Leicht: Namen und Umrisse. Mittel: Namen, Umrisse ohne Slot-Text. Schwer: ohne Namen, ohne Umrisse.">
+        <option value="easy">Leicht</option>
+        <option value="medium" selected>Mittel</option>
+        <option value="hard">Schwer</option>
       </select>
     </label>
   </footer>
@@ -74,9 +80,7 @@
     <button id="pz-peek-close" class="btn primary big" type="button">Schliessen</button>
   </div>
 
-  <p id="pz-copy">Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Regionen aus OSM-Grenzen (ODbL)</p>
-
-  <script src="vendor/leaflet/leaflet.js?v=8"></script>
-  <script type="module" src="js/puzzle.js?v=8"></script>
+  <script src="vendor/leaflet/leaflet.js?v=9"></script>
+  <script type="module" src="js/puzzle.js?v=9"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { launch, sleep } from './cdp.mjs';
 
 const PORT = 18784, DBG = 19354;
-const SHOTS = process.env.SHOTS_DIR || '/workspace/taxi-shots/v8';
+const SHOTS = process.env.SHOTS_DIR || '/workspace/taxi-shots/v9';
 const b = await launch({ port: PORT, dbg: DBG, shots: SHOTS, width: 915, height: 412 });
 const { ev, waitFor, shot, click, viewport, step, send } = b;
 
@@ -114,6 +114,81 @@ await step('Letztes Teil per Zeiger an die richtige Stelle ziehen, dann Fertig-M
   assert.equal(r.placed, r.n);
   assert.match(r.title, /Geschafft/);
   assert.match(r.text, /Regionen/);
+});
+
+
+await step('Hochformat 412x915: Karte fuellt mindestens 75 % der Hoehe (Vorschau und Puzzle), Knöpfe mind. 48 px, Quellenangabe sichtbar', async () => {
+  await ev(`await __puzzle.select('lerngebiet')`);
+  await waitFor('__puzzle.mode === "map"', 10000);
+  await ev(`__puzzle.resetProgress && __puzzle.resetProgress()`);
+  await viewport(412, 915, 3);
+  await ev(`window.dispatchEvent(new Event('resize'))`);
+  await sleep(800);
+  const prev = await ev(`const map = document.querySelector('#map').getBoundingClientRect();
+    const start = document.querySelector('#pz-start').getBoundingClientRect();
+    const back = document.querySelector('#pz-back').getBoundingClientRect();
+    const sel = document.querySelector('#pz-map-select').getBoundingClientRect();
+    const info = document.querySelector('#pz-info').getBoundingClientRect();
+    const copy = document.querySelector('#pz-copy').getBoundingClientRect();
+    const bar = document.querySelector('#pz-bar').getBoundingClientRect();
+    return { h: innerHeight, mapH: map.height, pct: map.height / innerHeight,
+      startH: start.height, backH: back.height, selH: sel.height, infoH: info.height,
+      copyVis: copy.height > 8 && copy.bottom <= innerHeight + 1 && copy.top >= 0 && getComputedStyle(document.querySelector('#pz-copy')).display !== 'none',
+      copyText: document.querySelector('#pz-copy').textContent,
+      barH: bar.height, mapsNav: !!document.querySelector('#pz-maps') };`);
+  assert.ok(prev.pct >= 0.75, 'Vorschau-Karte zu klein: ' + JSON.stringify(prev));
+  assert.ok(prev.startH >= 48 && prev.backH >= 48 && prev.selH >= 48 && prev.infoH >= 48, 'Knöpfe zu klein: ' + JSON.stringify(prev));
+  assert.ok(prev.copyVis, 'Quellenangabe nicht sichtbar: ' + JSON.stringify(prev));
+  assert.match(prev.copyText, /OpenStreetMap/);
+  await ev(`__puzzle.resetProgress && __puzzle.resetProgress()`);
+  await shot('01-nachher-vorschau-412x915', 500);
+  await click('#pz-start');
+  await waitFor('window.__puzzle.mode === "puzzle"', 25000);
+  await sleep(600);
+  const play = await ev(`const v = document.querySelector('#pz-view').getBoundingClientRect();
+    const tools = [...document.querySelectorAll('#pz-tools .btn, #pz-diff')].map((e) => e.getBoundingClientRect().height);
+    const tray = document.querySelector('#pz-tray').getBoundingClientRect();
+    const toolsEl = document.querySelector('#pz-tools');
+    return { h: innerHeight, boardH: v.height, pct: v.height / innerHeight, minBtn: Math.min(...tools), trayH: tray.height,
+      overflow: toolsEl.scrollWidth > toolsEl.clientWidth + 1 };`);
+  assert.ok(play.pct >= 0.75, 'Puzzleflaeche zu klein: ' + JSON.stringify(play));
+  assert.ok(play.minBtn >= 48, 'Werkzeuge zu klein: ' + JSON.stringify(play));
+  assert.ok(!play.overflow, 'Werkzeuge laufen ueber: ' + JSON.stringify(play));
+  await ev(`__puzzle.placeAllBut(Math.max(4, __puzzle.ids.length - 8))`);
+  await sleep(300);
+  await shot('02-nachher-puzzle-412x915', 500);
+});
+
+await step('iPad 1024x768: Karte bleibt gross, Auswahl und Puzzle-Knopf bedienbar', async () => {
+  await ev(`{ const d = document.querySelector('#pz-done'); if (d) d.hidden = true; }`);
+  await ev(`await __puzzle.select('lerngebiet')`);
+  await waitFor('__puzzle.mode === "map"', 10000);
+  await viewport(1024, 768, 2);
+  await ev(`window.dispatchEvent(new Event('resize'))`);
+  await sleep(800);
+  const r = await ev(`const map = document.querySelector('#map').getBoundingClientRect();
+    const start = document.querySelector('#pz-start').getBoundingClientRect();
+    const sel = document.querySelector('#pz-map-select').getBoundingClientRect();
+    return { h: innerHeight, w: innerWidth, mapH: map.height, pct: map.height / innerHeight, startH: start.height, selH: sel.height };`);
+  assert.ok(r.pct >= 0.75, 'iPad-Vorschau zu klein: ' + JSON.stringify(r));
+  assert.ok(r.startH >= 48 && r.selH >= 48, JSON.stringify(r));
+  await ev(`__puzzle.resetProgress && __puzzle.resetProgress()`);
+  await shot('03-nachher-vorschau-ipad-1024x768', 400);
+  await click('#pz-start');
+  await waitFor('window.__puzzle.mode === "puzzle"', 25000);
+  await sleep(600);
+  const play = await ev(`const v = document.querySelector('#pz-view').getBoundingClientRect();
+    return { h: innerHeight, boardH: v.height, pct: v.height / innerHeight, area: v.width * v.height };`);
+  assert.ok(play.pct >= 0.70, 'iPad-Puzzleflaeche zu klein: ' + JSON.stringify(play));
+  await ev(`__puzzle.placeAllBut(Math.max(4, __puzzle.ids.length - 8))`);
+  await sleep(300);
+  await shot('04-nachher-puzzle-ipad-1024x768', 400);
+  await ev(`{ const d = document.querySelector('#pz-done'); if (d) d.hidden = true; }`);
+  await ev(`await __puzzle.select('lerngebiet')`);
+  await waitFor('__puzzle.mode === "map"', 10000);
+  await viewport(915, 412, 2);
+  await ev(`window.dispatchEvent(new Event('resize'))`);
+  await sleep(400);
 });
 
 const CANTONS = [
