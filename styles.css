@@ -475,3 +475,10 @@ input, textarea { -webkit-user-select: text; user-select: text; }
   #drive-bottom > #drive-controls { grid-row: 4; } #drive-bottom > .drive-disc { grid-row: 5; }
 }
 @media (orientation: landscape) and (max-height: 520px) { #drive-bottom { width: min(500px, 55%); } #drive-meta { max-width: 290px; } }
+
+
+/* Version 7: Einstieg Regionen-Puzzle */
+a.btn { text-decoration: none; }
+#btn-puzzle { position: absolute; left: 10px; bottom: 36px; z-index: 500; background: var(--red); color: #fff; border: 0; border-radius: 14px;
+  min-height: 52px; padding: 10px 16px; font-weight: 800; font-size: 16px; box-shadow: 0 2px 8px #0004; }
+#app:not([data-mode="normal"]) #btn-puzzle, #app:not([data-view="karte"]) #btn-puzzle { display: none; }

@@ -16,8 +16,9 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 8. Nach jeder Änderung **Version erhöhen** (siehe Abschnitt 7), sonst sehen Handy und iPad die neue Version nicht.
 9. Sag ehrlich, was du **nicht** testen konntest (echtes Samsung, echtes iPad).
 
-## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6)
+## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7)
 
+* **Regionen-Puzzle (ab Version 7):** eigene Seite `puzzle.html` (Zurück-Knopf zur `index.html`). Einstieg: grosser Knopf `#btn-puzzle` unten links auf der Karte sowie Karten unter Üben und Mehr. Zuerst Leaflet-OSM-Karte des Lerngebiets mit Regionsgrenzen und Namen; «🧩 Zum Puzzle machen» schneidet die sichtbare Karte mit den Polygonen aus (`js/puzzle.js`). Logik (Mischen, Einrasten mit Toleranz 28 px, Zeit, Schwierigkeit) in `js/puzzle-logic.js`, getestet in `tests/puzzle.test.mjs`. Daten: `data/regions.json` (21 Regionen, OSM-Relationen, ODbL, einmalig mit `tools/build-regions.mjs` / Overpass, die App fragt Overpass nie selbst). Teile in der Leiste, Finger/S Pen, Hilfe-Umriss, Karten-Blick, Neu mischen, drei Stufen (Namen/Umrisse), Pinch-Zoom der Fläche. Bestzeit in `localStorage`. Tests: `tests/browser-puzzle.mjs`.
 * **Navi-Look (ab Version 6):** `js/navi.js` (rein, Node-getestet in `tests/navi.test.mjs`): `turnKey(angle)` → Pfeil-Art, `naviBanner(manöver, s, {dest})` → Text/Pfeil/«Dann», `etaInfo`, `arrowSvg`, `driveManeuvers` (aus OSRM-Schritten, Fahrmodus). Im Spiel berechnet `game.js` `pathManeuvers(g, car, targetNode, name)` die Manöver und die Route vom Standort (kürzester Weg in Sekunden, gleiche Dijkstra wie «Neu berechnen»); `gamemode.js` `updateNavi()` rechnet neu, sobald die Kante oder Richtung des Autos wechselt (`g.nav = {key, res, man, line}`), zeichnet die Route (`#5b3df5`, Leaflet + `gl.setLine('navi')`) und füllt Karte `#game-navi`, Leiste `#game-eta`. Navi-Hilfe an/aus: `settings.gameNavi` (Pause-Menü, `#app[data-navi]`). Fahrmodus: `d.man` aus `driveManeuvers`, Karte `#drive-hud` (IDs `#turn-text`, `#turn-dist`, `#street-now` bleiben), Leiste `#drive-eta`, Tacho `#drive-speed` (zeigt konstant 50 km/h = Simulationstempo). Etiketten an Abzweigen: `ctx.naviUi.setLabels` (Leaflet `.turn-label`, MapLibre-Ebene `taxi-turn-labels`, Schrift «Noto Sans Bold» aus dem OpenFreeMap-Stil).
 * **Layout (Version 6):** nur CSS am Ende von `styles.css` («Version 6: Navi-Look»): Seitenknoepfe `.side-btn` mit `--i` (Hochformat: Spalte rechts; Querformat: Reihe oben rechts), Zoom darunter, Abbiegekarte + Meta in `.navi-col`/`.g-top`, Tacho und «Zentrieren» hängen mit `bottom: 100%` an `#drive-bottom` bzw. `#game-bottom` (kein Überlappen bei wechselnder Höhe), Minikarte links unter der Karte (flaches Querformat: oben Mitte). `tests/browser-navi.mjs` prüft Überdeckungen/«im Bild» für 360×740, 915×412, 412×915, 1024×768, 1366×1024 (Spiel- und Fahrmodus). Wer Elemente hinzufügt, nimmt sie in `GAME_SELS`/`DRIVE_SELS` auf.
 * **Zentrieren:** `ctx.freeLook` (nur Fahrersicht): MapLibre-`dragstart` mit `originalEvent` → `ctx.onUserPan` → Kamera folgt nicht mehr, das Auto wird mit `ctx.placeCarFree` an seiner Geo-Position gezeichnet, `.recenter` erscheint; Tipp darauf, Zoomknopf oder Pinch → `setFreeLook(false)` und `viewListeners` setzen die Kamera neu.
@@ -88,13 +89,16 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 | `js/restrict.js` | Fahrverbot-Markierung (2D-Linien, Zeichen, Daten für die Fahrersicht) |
 | `js/navi.js` | Navi-Look (Manöver, Banner, Restzeit, Etiketten, Zentrieren) |
 | `js/sat.js` | Satellit (swisstopo) |
+| `js/puzzle-logic.js` / `js/puzzle.js` | Regionen-Puzzle (Logik / Seite) |
+| `puzzle.html` / `puzzle.css` | Eigene Puzzle-Seite |
+| `data/regions.json` | Regionsgrenzen (OSM, ODbL) |
 | `js/overview.js` | Übersichtskarte und Minikarte |
 | `js/zoomctl.js` | Zoom während der Fahrt (Knöpfe, Pinch, Mausrad, Tasten) |
 | `js/store.js`, `js/ui.js` | localStorage (Schlüssel `taxi-lernkarte-v1`), kleine DOM-Helfer, Sprachausgabe |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline und Installation |
 | `data/routes-ab.json`, `data/pairs.json`, `data/graph.json`, `data/noentry.json` | Routen A/B, Aufgabenpaare (Stufe 4), Strassennetz |
 | `vendor/leaflet/`, `vendor/maplibre/` | Fremdcode lokal samt Lizenz |
-| `tools/` | `bump-version.mjs`, `fetch-routes.mjs`, `fetch-graph-raw.sh`, `build-graph.mjs`, `fetch-noentry-raw.sh`, `build-noentry.mjs`, `nominatim-lookup.sh` |
+| `tools/` | `bump-version.mjs`, `fetch-routes.mjs`, `fetch-graph-raw.sh`, `build-graph.mjs`, `fetch-noentry-raw.sh`, `build-noentry.mjs`, `nominatim-lookup.sh`, `build-regions.mjs` |
 | `tests/` | siehe Abschnitt 6 |
 | `README.md` | Anleitung für den Benutzer (Deutsch) |
 
@@ -106,6 +110,7 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 | **OpenFreeMap** `tiles.openfreemap.org` (Stil «liberty») | 3D-Gebäude und Vektorkarte | Gratis, **ohne Schlüssel und Konto** (Stand 19.11.2026, <https://openfreemap.org/tos/>). Pflicht-Quellenangabe «OpenFreeMap © OpenMapTiles, Daten von OpenStreetMap» (steht in der Karte). Automatisches Abgreifen verboten, Offline-Download nur bis 3000 Kacheln/50 MB, max. 4 parallel, eigener User-Agent. Die App lädt nur, was angezeigt wird. Dienst ohne Garantie, kann wegfallen (dann 2D). Vektordaten © OpenMapTiles (CC-BY 4.0) und OSM (ODbL). |
 | **OSM-Daten über Overpass** (`overpass.openstreetmap.fr`) | einmalig für `data/graph.json` | ODbL. Nur zur Bauzeit, 6 Abfragen mit 20 s Pause, eigener User-Agent. Die App fragt nie selber Overpass. |
 | **OSM-Daten über Overpass** (zweite Abfrage) | einmalig für `data/noentry.json` | wie oben (ODbL, 6 Abfragen, 20 s Pause, eigener User-Agent). Die App fragt auch dafür nie selber. |
+| **OSM-Daten über Overpass** (Regionsgrenzen) | einmalig für `data/regions.json` | ODbL. Bauzeit mit `tools/build-regions.mjs` (eine Abfrage `out geom`, eigener User-Agent). 21 Relationen: 9 Gemeinden und 12 Stadtkreise. Die App fragt nie selber Overpass. |
 | **swisstopo SWISSIMAGE** (`wmts.geo.admin.ch`, WMTS 3857, Zoom bis 20) | Satellit-Knopf | Kostenlose Geodaten (OGD): freie Nutzung auch kommerziell, **Quellenangabe «© swisstopo» Pflicht** (<https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste>, Stand 20.11.2026). Kein Schlüssel, kein Konto. Fair Use BGDI: 1'200 Anfragen/Minute (<https://www.geo.admin.ch/de/allgemeine-nutzungsbedingungen-bgdi/>), bei übermässiger Nutzung kann der Zugang eingeschränkt werden. Laden nur sichtbarer Kacheln, kein Vorab-Laden. |
 | **OSRM-Demo-Server** | einmalig für `data/routes-ab.json` | Wenige Abfragen von Hand, Daten bleiben im Repo. |
 | **Nominatim** | einmalig für Adressen/Koordinaten der Orte | 1 Abfrage pro Sekunde, eigener User-Agent. |
@@ -116,9 +121,10 @@ Die App selber ruft im Betrieb **nur** `tile.openstreetmap.org`, `tiles.openfree
 ## 6. Tests ausführen
 
 ```bash
-npm test                              # Node-Tests (41): Orte, Quiz, Lernstand, Routen, Service Worker, Spiel-Kern (Graph, Dijkstra, Physik, Autopilot, Missionen)
+npm test                              # Node-Tests (47): Orte, Quiz, Lernstand, Routen, Service Worker, Spiel-Kern (Graph, Dijkstra, Physik, Autopilot, Missionen)
 node tests/browser-smoke.mjs          # echter Chrome headless, 2D, Handyformat, Screenshots nach /workspace/taxi-shots
 node tests/browser-2d.mjs             # Auslieferung ohne 3D: Namen, Spielmodus 2D (Touch, Mehrfinger), Zoom während der Fahrt, Übersicht, Minikarte, iPad-/Handy-Layouts, Bildrate (12 Schritte)
+node tests/browser-puzzle.mjs        # Regionen-Puzzle: Karte, Mischen, Einrasten, Fertig (OSM-Kacheln, Internet)
 node tests/browser-navi.mjs          # Navi-Look: Banner, Neuberechnung, Layout ohne Überdeckung (5 Grössen), Satellit 2D + Fahrersicht, Zentrieren (braucht Internet für Fahrersicht/Satellit)
 node tests/browser-ban.mjs           # Fahrverbot: Panel, «Selber steuern», Sperre, Markierung 2D und Fahrersicht (Fahrersicht braucht Internet)
 node tests/browser-view.mjs           # Fahrersicht (braucht Internet): Bearing = Heading, Pitch, Umschalter, Fallback, Zoom, Übersicht, Layouts, Bildrate
@@ -135,7 +141,7 @@ python3 tests/webkit-smoke.py         # WebKit (Playwright): Fehler, Layout, Tou
 ## 7. Neue Version veröffentlichen
 
 1. Änderungen machen, `npm test` und die Browser-Tests laufen lassen.
-2. `node tools/bump-version.mjs 7` (Zahl = neue Version; aktuell ist 6). Das setzt `VERSION` in `sw.js`, `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html`, `manifest.webmanifest` und den Modulen.
+2. `node tools/bump-version.mjs 8` (Zahl = neue Version; aktuell ist 7). Das setzt `VERSION` in `sw.js`, `APP_VERSION` in `js/app.js` und alle `?v=` in `index.html`, `manifest.webmanifest` und den Modulen.
 3. `git add -A && git commit -m "..." && git push` (Branch `main`). GitHub Pages baut automatisch.
 4. Prüfen: <https://ayoub971-prog.github.io/taxi-lernkarte/sw.js> zeigt die neue `VERSION`; Dateien wie `js/app.js?v=5` geben 200.
 5. Auf Handy/iPad die App einmal ganz schliessen und neu öffnen (Service Worker wechselt beim zweiten Start). Bei Manifest-Änderungen (z. B. Ausrichtung) die installierte App neu installieren.

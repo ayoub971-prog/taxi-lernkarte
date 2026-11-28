@@ -1,0 +1,521 @@
+// Regionen-Puzzle: zuerst die echte OSM-Karte, dann Teile aus den Regionsgrenzen.
+import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle } from './puzzle-logic.js?v=7';
+
+const COLORS = ['#c62828', '#1565c0', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#ad1457', '#283593', '#558b2f', '#00897b', '#f9a825', '#5d4037', '#0277bd', '#6d4c41', '#4527a0', '#c2185b', '#37474f', '#00695c', '#e65100', '#1a237e', '#33691e'];
+
+const $ = (s, r = document) => r.querySelector(s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const boardEl = $('#pz-board'), viewEl = $('#pz-view'), trayEl = $('#pz-tray');
+const data = await (await fetch('data/regions.json?v=7')).json();
+const regions = data.regions;
+const ids = regions.map((r) => r.id);
+const byId = Object.fromEntries(regions.map((r) => [r.id, r]));
+const geoBbox = padBbox(unionBbox(regions), 0.05);
+
+const map = L.map('map', { zoomControl: true, attributionControl: true, maxZoom: 16, zoomSnap: 0.25, zoomDelta: 0.5 });
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19, crossOrigin: true, updateInterval: 120, keepBuffer: 2,
+  attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende',
+}).addTo(map);
+function fitArea() {
+  map.invalidateSize({ animate: false, pan: false });
+  const bounds = L.latLngBounds([[geoBbox[1], geoBbox[0]], [geoBbox[3], geoBbox[2]]]);
+  const z = map.getBoundsZoom(bounds, false) || 11;
+  map.setView(bounds.getCenter(), Math.min(13, Math.max(10, z)), { animate: false });
+}
+fitArea();
+setTimeout(fitArea, 80);
+setTimeout(fitArea, 400);
+
+const overlays = L.layerGroup().addTo(map);
+function drawOverlays() {
+  overlays.clearLayers();
+  regions.forEach((r, i) => {
+    const color = COLORS[i % COLORS.length];
+    const latlngs = r.rings.map((ring) => ring.map(([lng, lat]) => [lat, lng]));
+    L.polygon(latlngs, { color, weight: 2.5, fillColor: color, fillOpacity: 0.22, interactive: false }).addTo(overlays);
+    const [lng, lat] = labelPoint(r.rings);
+    L.marker([lat, lng], {
+      interactive: false, keyboard: false,
+      icon: L.divIcon({ className: 'pz-map-label', html: `<span>${esc(r.short)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+    }).addTo(overlays);
+  });
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+drawOverlays();
+
+const style = document.createElement('style');
+style.textContent = `.pz-map-label { background: none !important; border: 0 !important; }
+.pz-map-label span { font: 800 15px/1.1 system-ui, sans-serif; color: #0b1320; text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 1px 0 #fff;
+  white-space: nowrap; transform: translate(-50%, -50%); display: inline-block; }`;
+document.head.appendChild(style);
+
+let game, targets, pieces, master, viewSize, startedAt, timer, diff = DIFFICULTY.medium, hintOn = false, boardT = { x: 0, y: 0, s: 1 };
+const pointers = new Map();
+let drag = null, pinch = null;
+
+function setMode(mode) {
+  document.body.dataset.mode = mode;
+  $('#pz-map-wrap').hidden = mode !== 'map';
+  $('#pz-play').hidden = mode !== 'puzzle';
+  $('#pz-tools').hidden = mode !== 'puzzle';
+  $('#pz-stats').hidden = mode !== 'puzzle';
+  if (mode === 'map') { setTimeout(fitArea, 50); }
+}
+
+function waitTiles(ms = 8000) {
+  return new Promise((resolve) => {
+    let left = 0;
+    const done = () => { map.off('load tileload tileloadstart', on); resolve(); };
+    const on = (e) => {
+      if (e.type === 'tileloadstart') left++;
+      if (e.type === 'tileload' || e.type === 'tileerror') left = Math.max(0, left - (e.type === 'tileloadstart' ? 0 : 1));
+    };
+    map.on('load tileload tileloadstart tileerror', on);
+    const t = setTimeout(done, ms);
+    const check = () => {
+      const imgs = [...map.getContainer().querySelectorAll('img.leaflet-tile')];
+      const pending = imgs.filter((i) => !i.complete);
+      if (!pending.length && imgs.length) { clearTimeout(t); done(); }
+      else setTimeout(check, 200);
+    };
+    setTimeout(check, 400);
+  });
+}
+
+function captureMap() {
+  const size = map.getSize();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const c = document.createElement('canvas');
+  c.width = Math.round(size.x * dpr); c.height = Math.round(size.y * dpr);
+  const ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.fillStyle = '#e8e4dc'; ctx.fillRect(0, 0, size.x, size.y);
+  const root = map.getContainer().getBoundingClientRect();
+  for (const img of map.getPane('tilePane').querySelectorAll('img.leaflet-tile')) {
+    if (!img.complete || !img.naturalWidth) continue;
+    const r = img.getBoundingClientRect();
+    try { ctx.drawImage(img, r.left - root.left, r.top - root.top, r.width, r.height); } catch { /* */ }
+  }
+  c._w = size.x; c._h = size.y; c._dpr = dpr;
+  return c;
+}
+
+function toPx(lng, lat) {
+  const p = map.latLngToContainerPoint([lat, lng]);
+  return { x: p.x, y: p.y };
+}
+
+function makeShapeCanvas(ringsPx, fill, stroke, line, alpha = 1) {
+  const xs = ringsPx.flat().map((p) => p.x), ys = ringsPx.flat().map((p) => p.y);
+  const pad = 3, minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
+  const w = Math.max(8, Math.max(...xs) - minX + pad), h = Math.max(8, Math.max(...ys) - minY + pad);
+  const dpr = master ? master._dpr : Math.min(2, window.devicePixelRatio || 1);
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  const ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const path = () => {
+    ctx.beginPath();
+    for (const ring of ringsPx) {
+      ring.forEach((p, i) => (i ? ctx.lineTo(p.x - minX, p.y - minY) : ctx.moveTo(p.x - minX, p.y - minY)));
+      ctx.closePath();
+    }
+  };
+  path();
+  ctx.save();
+  ctx.clip('evenodd');
+  if (fill === 'map' && master) ctx.drawImage(master, -minX, -minY, master._w, master._h);
+  else if (fill) { ctx.fillStyle = fill; ctx.fill('evenodd'); }
+  ctx.restore();
+  path();
+  ctx.strokeStyle = stroke; ctx.lineWidth = line; ctx.lineJoin = 'round'; ctx.globalAlpha = alpha; ctx.stroke();
+  c._minX = minX; c._minY = minY; c._cssW = w; c._cssH = h;
+  return c;
+}
+
+function applyDiff() {
+  document.body.dataset.diff = diff.id;
+  document.body.dataset.fade = diff.fadeMap ? '1' : '0';
+  document.body.classList.toggle('hint-on', hintOn);
+  $('#pz-hint').setAttribute('aria-pressed', hintOn ? 'true' : 'false');
+}
+
+function trayScale(piece) {
+  const landscape = matchMedia('(orientation: landscape) and (max-height: 700px)').matches || (innerWidth >= 900 && innerWidth > innerHeight);
+  const maxW = landscape ? 200 : 140, maxH = landscape ? 110 : 104;
+  return Math.min(1, maxW / piece.w, maxH / piece.h);
+}
+
+function layoutTray() {
+  for (const id of game.order) {
+    const p = pieces[id];
+    if (p.placed) continue;
+    const s = trayScale(p);
+    p.el.style.transform = `scale(${s})`;
+    p.el.style.transformOrigin = 'top left';
+    p.el.style.width = p.w + 'px';
+    p.el.style.height = p.h + 'px';
+    p.el.style.marginRight = (p.w * (s - 1)) + 'px';
+    p.el.style.marginBottom = (p.h * (s - 1)) + 'px';
+    if (p.el.parentNode !== trayEl) trayEl.appendChild(p.el);
+  }
+}
+
+function setBoardTransform() {
+  boardEl.style.transform = `translate(${boardT.x}px, ${boardT.y}px) scale(${boardT.s})`;
+}
+
+function screenToBoard(x, y) {
+  const r = viewEl.getBoundingClientRect();
+  return { x: (x - r.left - boardT.x) / boardT.s, y: (y - r.top - boardT.y) / boardT.s };
+}
+
+function fitBoardView() {
+  const r = viewEl.getBoundingClientRect();
+  if (!viewSize || r.width < 40 || r.height < 40) return;
+  const s = Math.min(r.width / viewSize.w, r.height / viewSize.h) * 0.98;
+  boardT = { s, x: (r.width - viewSize.w * s) / 2, y: (r.height - viewSize.h * s) / 2 };
+  setBoardTransform();
+}
+
+function placeEl(p, x, y) {
+  p.el.style.left = x + 'px';
+  p.el.style.top = y + 'px';
+  p.el.style.transform = '';
+  p.el.style.margin = '0';
+  p.el.style.position = 'absolute';
+}
+
+function onSnap(p) {
+  p.placed = true;
+  p.el.classList.add('placed', 'snap-ok');
+  p.el.classList.remove('held');
+  placeEl(p, p.tx, p.ty);
+  boardEl.appendChild(p.el);
+  try { navigator.vibrate?.(40); } catch { /* */ }
+  updateHud();
+  if (remaining(game, ids).length === 0) finish();
+}
+
+function updateHud() {
+  $('#pz-count').textContent = `${Object.keys(game.placed).length}/${ids.length}`;
+}
+
+function tick() {
+  if (!startedAt || $('#pz-done').hidden === false) return;
+  $('#pz-time').textContent = formatTime(Date.now() - startedAt);
+}
+
+function finish() {
+  clearInterval(timer);
+  const ms = Date.now() - startedAt;
+  $('#pz-time').textContent = formatTime(ms);
+  const key = 'taxi-puzzle-best-' + diff.id;
+  const prev = +localStorage.getItem(key) || 0;
+  const best = !prev || ms < prev;
+  if (best) localStorage.setItem(key, String(ms));
+  $('#pz-done-text').textContent = `${ids.length} Regionen in ${formatTime(ms)} · ${game.moves} Züge` + (best ? ' · neue Bestzeit!' : (prev ? ` · Bestzeit ${formatTime(prev)}` : ''));
+  $('#pz-done').hidden = false;
+  try { navigator.vibrate?.([40, 40, 80]); } catch { /* */ }
+}
+
+async function startPuzzle(keepDiff = true) {
+  $('#pz-done').hidden = true;
+  $('#pz-start').disabled = true;
+  setMode('map');
+  fitArea();
+  await sleep(80);
+  fitArea();
+  await waitTiles(10000);
+  fitArea();
+  await sleep(200);
+  master = captureMap();
+  const size = map.getSize();
+  viewSize = { w: size.x, h: size.y };
+  boardEl.innerHTML = '';
+  trayEl.innerHTML = '';
+  const bg = document.createElement('canvas');
+  bg.className = 'pz-bg';
+  bg.width = master.width; bg.height = master.height;
+  bg.style.width = master._w + 'px'; bg.style.height = master._h + 'px';
+  bg.getContext('2d').drawImage(master, 0, 0);
+  boardEl.appendChild(bg);
+  boardEl.style.width = viewSize.w + 'px';
+  boardEl.style.height = viewSize.h + 'px';
+
+  pieces = {};
+  targets = {};
+  regions.forEach((r, i) => {
+    const ringsPx = r.rings.map((ring) => ring.map(([lng, lat]) => toPx(lng, lat)));
+    const color = COLORS[i % COLORS.length];
+    const c = makeShapeCanvas(ringsPx, 'map', color, 3);
+    const ghost = makeShapeCanvas(ringsPx, 'rgba(255,255,255,0.15)', color, 2, 0.9);
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.dataset.id = r.id;
+    slot.style.left = ghost._minX + 'px';
+    slot.style.top = ghost._minY + 'px';
+    slot.appendChild(ghost);
+    const sn = document.createElement('div');
+    sn.className = 'slot-name';
+    sn.textContent = r.short;
+    slot.appendChild(sn);
+    boardEl.appendChild(slot);
+
+    const el = document.createElement('div');
+    el.className = 'pz-piece';
+    el.dataset.id = r.id;
+    el.style.width = c._cssW + 'px';
+    el.style.height = c._cssH + 'px';
+    el.appendChild(c);
+    const nm = document.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = r.short;
+    el.appendChild(nm);
+
+    const piece = { id: r.id, el, w: c._cssW, h: c._cssH, tx: c._minX, ty: c._minY, placed: false, color };
+    pieces[r.id] = piece;
+    targets[r.id] = { x: c._minX, y: c._minY };
+  });
+
+  game = startGame(ids);
+  startedAt = Date.now();
+  clearInterval(timer);
+  timer = setInterval(tick, 250);
+  tick();
+  updateHud();
+  applyDiff();
+  setMode('puzzle');
+  fitBoardView();
+  layoutTray();
+  $('#pz-start').disabled = false;
+}
+
+function currentTol() { return SNAP_TOL / Math.max(0.5, boardT.s); }
+
+function dropPiece(p, clientX, clientY) {
+  const b = screenToBoard(clientX, clientY);
+  // Mittelpunkt des Teils (Pointer sitzt typischerweise in der Mitte beim Ziehen)
+  const x = b.x - p.grabX, y = b.y - p.grabY;
+  const res = tryPlace(game, p.id, x, y, targets, currentTol());
+  game = res.state;
+  p.el.classList.remove('held');
+  if (res.already) { onSnap(p); return; }
+  if (res.snapped) { onSnap(p); return; }
+  // zurueck in die Leiste
+  p.el.style.left = ''; p.el.style.top = ''; p.el.style.position = '';
+  layoutTray();
+}
+
+function pointerDown(e, p) {
+  if (p.placed) return;
+  e.preventDefault();
+  e.stopPropagation();
+  p.el.setPointerCapture?.(e.pointerId);
+  const r = p.el.getBoundingClientRect();
+  // grab in Board-Koordinaten relativ zur Ecke des Teils
+  const scaleNow = r.width / p.w;
+  p.grabX = (e.clientX - r.left) / scaleNow;
+  p.grabY = (e.clientY - r.top) / scaleNow;
+  drag = { p, pointerId: e.pointerId };
+  p.el.classList.add('held');
+  document.body.appendChild(p.el);
+  const sc = Math.max(boardT.s, 0.55);
+  p.holdS = sc;
+  p.el.style.transform = `scale(${sc})`;
+  p.el.style.transformOrigin = '0 0';
+  p.el.style.margin = '0';
+  p.el.style.position = 'fixed';
+  p.el.style.left = (e.clientX - p.grabX * sc) + 'px';
+  p.el.style.top = (e.clientY - p.grabY * sc) + 'px';
+  p.el.style.zIndex = 30;
+  // Hilfs-Puls am Ziel
+  const slot = boardEl.querySelector(`.slot[data-id="${p.id}"]`);
+  if (slot && (hintOn || diff.outlines)) slot.classList.add('pulse');
+}
+
+function pointerMove(e) {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const p = drag.p;
+  const sc = p.holdS || boardT.s;
+  p.el.style.left = (e.clientX - p.grabX * sc) + 'px';
+  p.el.style.top = (e.clientY - p.grabY * sc) + 'px';
+}
+
+function pointerUp(e) {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const p = drag.p;
+  boardEl.querySelector(`.slot[data-id="${p.id}"]`)?.classList.remove('pulse');
+  drag = null;
+  p.el.style.zIndex = '';
+  dropPiece(p, e.clientX, e.clientY);
+}
+
+trayEl.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.pz-piece');
+  if (!el || drag || pointers.size > 1) return;
+  pointerDown(e, pieces[el.dataset.id]);
+});
+document.addEventListener('pointermove', (e) => {
+  if (drag) pointerMove(e);
+  if (pinch) pinchMove(e);
+  else if (pointers.has(e.pointerId) && pointers.size === 1 && e.target.closest?.('#pz-view')) panMove(e);
+});
+document.addEventListener('pointerup', (e) => {
+  if (drag) pointerUp(e);
+  pointers.delete(e.pointerId);
+  if (pinch && pointers.size < 2) pinch = null;
+});
+document.addEventListener('pointercancel', (e) => {
+  if (drag && e.pointerId === drag.pointerId) pointerUp(e);
+  pointers.delete(e.pointerId);
+  pinch = null;
+});
+
+function viewPointerDown(e) {
+  if (drag || e.target.closest('.pz-piece')) return;
+  viewEl.setPointerCapture?.(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) startPinch();
+}
+function panMove(e) {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  boardT.x += e.clientX - prev.x;
+  boardT.y += e.clientY - prev.y;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  clampBoard();
+  setBoardTransform();
+}
+function startPinch() {
+  const pts = [...pointers.values()];
+  if (pts.length < 2) return;
+  pinch = {
+    d: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1,
+    s: boardT.s,
+    mid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
+    t: { ...boardT },
+  };
+}
+function pinchMove(e) {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const pts = [...pointers.values()];
+  if (!pinch || pts.length < 2) return;
+  const d = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+  const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+  const ns = Math.min(5, Math.max(0.5, pinch.s * (d / pinch.d)));
+  const r = viewEl.getBoundingClientRect();
+  const bx = (pinch.mid.x - r.left - pinch.t.x) / pinch.t.s;
+  const by = (pinch.mid.y - r.top - pinch.t.y) / pinch.t.s;
+  boardT.s = ns;
+  boardT.x = mid.x - r.left - bx * ns;
+  boardT.y = mid.y - r.top - by * ns;
+  clampBoard();
+  setBoardTransform();
+}
+function clampBoard() {
+  const r = viewEl.getBoundingClientRect();
+  if (!viewSize) return;
+  const w = viewSize.w * boardT.s, h = viewSize.h * boardT.s;
+  const maxX = r.width * 0.7, minX = r.width * 0.3 - w;
+  const maxY = r.height * 0.7, minY = r.height * 0.3 - h;
+  boardT.x = Math.min(maxX, Math.max(minX, boardT.x));
+  boardT.y = Math.min(maxY, Math.max(minY, boardT.y));
+}
+viewEl.addEventListener('pointerdown', viewPointerDown);
+viewEl.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const ns = Math.min(5, Math.max(0.5, boardT.s * (e.deltaY < 0 ? 1.1 : 0.9)));
+  const r = viewEl.getBoundingClientRect();
+  const bx = (e.clientX - r.left - boardT.x) / boardT.s;
+  const by = (e.clientY - r.top - boardT.y) / boardT.s;
+  boardT.s = ns;
+  boardT.x = e.clientX - r.left - bx * ns;
+  boardT.y = e.clientY - r.top - by * ns;
+  clampBoard();
+  setBoardTransform();
+}, { passive: false });
+
+$('#pz-start').addEventListener('click', () => startPuzzle());
+$('#pz-again').addEventListener('click', () => { $('#pz-done').hidden = true; setMode('map'); setTimeout(() => startPuzzle(), 80); });
+$('#pz-to-map').addEventListener('click', () => { $('#pz-done').hidden = true; setMode('map'); });
+$('#pz-hint').addEventListener('click', () => { hintOn = !hintOn; applyDiff(); });
+$('#pz-shuffle').addEventListener('click', () => {
+  if (!game) return;
+  game = { ...game, order: shuffle(remaining(game, ids).concat(Object.keys(game.placed))) };
+  layoutTray();
+});
+$('#pz-diff').addEventListener('change', (e) => {
+  diff = DIFFICULTY[e.target.value] || DIFFICULTY.medium;
+  applyDiff();
+});
+$('#pz-peek').addEventListener('click', () => {
+  const body = $('#pz-peek-body');
+  body.innerHTML = '';
+  if (master) {
+    const img = document.createElement('canvas');
+    img.width = master.width; img.height = master.height;
+    img.getContext('2d').drawImage(master, 0, 0);
+    body.appendChild(img);
+  }
+  // Namen als Liste darueber zeichnen wir nicht: die Studienkarte bleibt im DOM
+  $('#pz-peek-dlg').hidden = false;
+  // Besser: die echte Karte mit Grenzen zeigen
+  peekShowMap();
+});
+$('#pz-peek-close').addEventListener('click', () => { $('#pz-peek-dlg').hidden = true; peekHideMap(); });
+
+let peekHost = null;
+function peekShowMap() {
+  const body = $('#pz-peek-body');
+  body.innerHTML = '';
+  const host = document.createElement('div');
+  host.style.cssText = 'width:100%;height:100%;min-height:240px';
+  body.appendChild(host);
+  peekHost = host;
+  // Karte kurz in den Dialog verschieben
+  const wrap = $('#map');
+  host.appendChild(wrap);
+  setTimeout(() => map.invalidateSize(), 60);
+}
+function peekHideMap() {
+  $('#pz-map-wrap').insertBefore($('#map'), $('#pz-map-actions'));
+  peekHost = null;
+}
+
+addEventListener('resize', () => {
+  if (document.body.dataset.mode === 'puzzle') { fitBoardView(); layoutTray(); }
+  else map.invalidateSize();
+});
+
+// Fuer Tests
+window.__puzzle = {
+  regions, ids, data,
+  get mode() { return document.body.dataset.mode; },
+  get state() { return game; },
+  get diff() { return diff; },
+  get pieces() { return pieces; },
+  get targets() { return targets; },
+  start: () => startPuzzle(),
+  placeCorrect(id) {
+    const p = pieces[id];
+    if (!p || p.placed) return false;
+    const res = tryPlace(game, id, p.tx, p.ty, targets, SNAP_TOL);
+    game = res.state;
+    if (res.snapped) onSnap(p);
+    return !!res.snapped;
+  },
+  placeAllBut(n = 1) {
+    const left = remaining(game, ids);
+    left.slice(0, Math.max(0, left.length - n)).forEach((id) => this.placeCorrect(id));
+  },
+  tryAt(id, x, y) {
+    const p = pieces[id];
+    const res = tryPlace(game, id, x, y, targets, currentTol());
+    game = res.state;
+    if (res.snapped) onSnap(p);
+    return res;
+  },
+};

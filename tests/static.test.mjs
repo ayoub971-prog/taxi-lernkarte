@@ -12,7 +12,7 @@ const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).map((f) => 'js/' + f);
 test('Version: sw.js, app.js und alle ?v= stimmen ueberein', () => {
   const v = read('sw.js').match(/const VERSION = '(\d+)'/)[1];
   assert.equal(read('js/app.js').match(/APP_VERSION = '(\d+)'/)[1], v);
-  for (const f of ['index.html', 'manifest.webmanifest', 'sw.js', ...jsFiles]) {
+  for (const f of ['index.html', 'puzzle.html', 'puzzle.css', 'manifest.webmanifest', 'sw.js', ...jsFiles]) {
     const found = [...read(f).matchAll(/\?v=(\d+)/g)].map((m) => m[1]);
     assert.ok(found.every((x) => x === v), `${f}: uneinheitliche ?v= (${[...new Set(found)]}) statt ${v}`);
   }

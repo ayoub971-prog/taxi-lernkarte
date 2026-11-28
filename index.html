@@ -12,11 +12,11 @@
   <meta name="theme-color" content="#b71c1c">
   <meta name="referrer" content="strict-origin-when-cross-origin"><!-- OSM verlangt einen Referer fuer Kacheln -->
   <meta name="description" content="Orte lernen für die Taxi-Prüfung: Wädenswil bis Zürich auf OpenStreetMap, mit Quiz.">
-  <link rel="manifest" href="manifest.webmanifest?v=6">
-  <link rel="icon" href="icons/icon.svg?v=6" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=6">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=6">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="manifest" href="manifest.webmanifest?v=7">
+  <link rel="icon" href="icons/icon.svg?v=7" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=7">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div id="app" data-view="karte" data-mode="normal">
@@ -34,6 +34,7 @@
       <button id="btn-route-a" class="tool route-a" type="button" aria-pressed="false" aria-label="Variante A Autobahn anzeigen">A<span>Autobahn</span></button>
       <button id="btn-route-b" class="tool route-b" type="button" aria-pressed="false" aria-label="Variante B Seestrasse anzeigen">B<span>Seestrasse</span></button>
     </div>
+    <a id="btn-puzzle" class="puzzle-link" href="puzzle.html">🧩 Regionen-Puzzle</a>
     <div id="legend" hidden>Lernskizze, keine Prüfungsroute</div>
 
     <!-- Frage oben auf der Karte (Quiz) / Hinweise -->
@@ -153,6 +154,10 @@
     <section id="panel-quiz" class="panel" hidden aria-label="Quiz">
       <div class="panel-head"><h1>Üben</h1></div>
       <div class="card">
+        <a id="btn-puzzle-quiz" class="btn primary big" href="puzzle.html">🧩 Regionen-Puzzle</a>
+        <p class="hint">Die Karte von Wädenswil bis Zürich als Puzzle: zuerst anschauen, dann die Regionen an ihren Platz ziehen.</p>
+      </div>
+      <div class="card">
         <button id="btn-heute" class="btn primary big" type="button">☀️ Heute üben</button>
         <p class="hint">Kurze Runde mit ca. 10 Fragen: zuerst, was heute dran ist.</p>
       </div>
@@ -224,6 +229,11 @@
         <button id="btn-reset" class="btn" type="button">Lernfortschritt zurücksetzen</button>
       </div>
       <div class="card">
+        <h2>Regionen-Puzzle</h2>
+        <p class="hint">Die echte Karte des Lerngebiets, dann als Puzzle mit den wichtigsten Regionen (Gemeinden am linken Zürichseeufer und Zürcher Stadtkreise).</p>
+        <a class="btn primary big" href="puzzle.html">🧩 Zum Regionen-Puzzle</a>
+      </div>
+      <div class="card">
         <h2>Karte &amp; Technik</h2>
         <p class="hint">Die Kartenkacheln brauchen beim ersten Mal Internet. Bereits angesehene Ausschnitte bleiben danach eine Zeit lang offline sichtbar. Die App ist gratis, ohne Werbung und ohne Konto.</p>
         <p class="hint">Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL). Darstellung mit <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>. Routen: OSRM-Demo auf OSM-Daten, einmalig gespeichert. Satellit: Luftbild © <a href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste" target="_blank" rel="noopener">swisstopo</a> (SWISSIMAGE, Bundesamt für Landestopografie).</p>
@@ -286,7 +296,7 @@
 </dialog>
 
 <noscript><p style="padding:1rem">Diese App braucht JavaScript.</p></noscript>
-<script src="vendor/leaflet/leaflet.js?v=6"></script>
-<script type="module" src="js/app.js?v=6"></script>
+<script src="vendor/leaflet/leaflet.js?v=7"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body>
 </html>
