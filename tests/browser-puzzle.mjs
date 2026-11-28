@@ -5,7 +5,7 @@ import path from 'node:path';
 import { launch, sleep } from './cdp.mjs';
 
 const PORT = 18784, DBG = 19354;
-const SHOTS = process.env.SHOTS_DIR || '/workspace/taxi-shots/v7';
+const SHOTS = process.env.SHOTS_DIR || '/workspace/taxi-shots/v8';
 const b = await launch({ port: PORT, dbg: DBG, shots: SHOTS, width: 915, height: 412 });
 const { ev, waitFor, shot, click, viewport, step, send } = b;
 
@@ -116,7 +116,74 @@ await step('Letztes Teil per Zeiger an die richtige Stelle ziehen, dann Fertig-M
   assert.match(r.text, /Regionen/);
 });
 
+const CANTONS = [
+  ['zh', '03-zh-in-arbeit', 'Zürich', 12],
+  ['zg', '04-zg-in-arbeit', 'Zug', 11],
+  ['sg', '05-sg-in-arbeit', 'St. Gallen', 8],
+  ['sz', '06-sz-in-arbeit', 'Schwyz', 6],
+  ['ch', '07-ch-in-arbeit', 'Schweiz', 26],
+];
+for (const [id, shotName, label, n] of CANTONS) {
+  await step(`Karte ${label}: laden, Puzzle starten, Einrasten, Screenshot in Arbeit`, async () => {
+    await ev(`__puzzle.resetProgress && __puzzle.resetProgress()`);
+    await ev(`await __puzzle.select(${JSON.stringify(id)})`);
+    await waitFor(`__puzzle.mapId === ${JSON.stringify(id)} && document.body.dataset.mode === "map"`, 20000);
+    await waitFor('document.querySelectorAll(".leaflet-tile-loaded").length > 3', 20000);
+    await sleep(800);
+    const info = await ev(`return { id: __puzzle.mapId, n: __puzzle.regions.length, names: __puzzle.regions.map((r) => r.short || r.name) }`);
+    assert.equal(info.id, id);
+    assert.equal(info.n, n, JSON.stringify(info));
+    await click('#pz-start');
+    await waitFor('window.__puzzle.mode === "puzzle"', 25000);
+    await waitFor('document.querySelectorAll("#pz-tray .pz-piece").length > 0', 8000);
+    const st = await ev(`return { tray: document.querySelectorAll('#pz-tray .pz-piece').length, n: __puzzle.ids.length, order: __puzzle.state.order, ids: __puzzle.ids }`);
+    assert.equal(st.tray, st.n);
+    assert.deepEqual([...st.order].sort(), [...st.ids].sort());
+    if (n > 2) assert.notDeepEqual(st.order, st.ids);
+    const first = await ev(`return __puzzle.state.order[0]`);
+    const miss = await ev(`const p = __puzzle.pieces[${JSON.stringify(first)}]; return __puzzle.tryAt(p.id, p.tx + 90, p.ty + 90)`);
+    assert.equal(miss.snapped, false);
+    assert.equal(await ev(`return __puzzle.placeCorrect(${JSON.stringify(first)})`), true);
+    const keep = Math.max(3, Math.min(8, n - 3));
+    await ev(`__puzzle.placeAllBut(${keep})`);
+    await sleep(300);
+    const mid = await ev(`return { placed: Object.keys(__puzzle.state.placed).length, tray: document.querySelectorAll('#pz-tray .pz-piece').length, n: __puzzle.ids.length, done: !document.querySelector('#pz-done').hidden, count: document.querySelector('#pz-count').textContent }`);
+    assert.ok(mid.placed >= 1 && mid.placed < mid.n && mid.tray === mid.n - mid.placed, JSON.stringify(mid));
+    assert.equal(mid.done, false);
+    await shot(shotName, 500);
+    await ev(`__puzzle.placeAllBut(0)`);
+    await waitFor('!document.querySelector("#pz-done").hidden', 8000);
+    const fin = await ev(`return { placed: Object.keys(__puzzle.state.placed).length, n: __puzzle.ids.length, title: document.querySelector('#pz-done-title').textContent }`);
+    assert.equal(fin.placed, fin.n);
+    assert.match(fin.title, /Geschafft/);
+  });
+}
+
+await step('Gewaehlte Karte und Fortschritt bleiben merken', async () => {
+  await ev(`__puzzle.resetProgress()`);
+  await ev(`await __puzzle.select('zg')`);
+  await waitFor('__puzzle.mapId === "zg"', 15000);
+  await click('#pz-start');
+  await waitFor('__puzzle.mode === "puzzle"', 25000);
+  await ev(`const id = __puzzle.ids[0]; __puzzle.placeCorrect(id)`);
+  await ev(`document.dispatchEvent(new Event('pagehide'))`);
+  const saved = await ev(`return JSON.parse(localStorage.getItem('taxi-puzzle-v8') || '{}')`);
+  assert.equal(saved.mapId, 'zg');
+  assert.ok(saved.progress?.zg?.placed?.length >= 1, JSON.stringify(saved.progress));
+  await ev(`await __puzzle.select('sz')`);
+  await waitFor('__puzzle.mapId === "sz" && __puzzle.mode === "map"', 15000);
+  await ev(`await __puzzle.select('zg')`);
+  const btn = await ev(`return document.querySelector('#pz-start').textContent`);
+  assert.match(btn, /weiter spielen|Zum Puzzle/);
+  await click('#pz-start');
+  await waitFor('__puzzle.mode === "puzzle"', 25000);
+  const r = await ev(`return { placed: Object.keys(__puzzle.state.placed).length, map: __puzzle.mapId }`);
+  assert.equal(r.map, 'zg');
+  assert.ok(r.placed >= 1, JSON.stringify(r));
+});
+
 await step('Einstieg von der Lernkarte: grosser Puzzle-Knopf ist da und fuehrt zur Puzzle-Seite', async () => {
+
   await send('Page.navigate', { url: `http://127.0.0.1:${PORT}/` });
   await waitFor('window.__taxi', 20000);
   await ev(`document.querySelector('#dlg-intro')?.open && document.querySelector('#dlg-intro .btn')?.click()`);

@@ -125,3 +125,63 @@ export function formatTime(ms) {
   const s = Math.max(0, Math.floor(Number(ms) / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+
+/** Verfuegbare Puzzle-Karten. Die JSON-Dateien werden erst beim Auswaehlen geladen. */
+export const MAPS = [
+  { id: 'lerngebiet', title: 'Lerngebiet', file: 'data/regions.json', kind: 'region', kindLabel: 'Regionen',
+    intro: 'Schau dir die Karte an: die Teile sind die wichtigen Regionen (Gemeinden am linken Zürichseeufer und die Zürcher Stadtkreise). Wenn du soweit bist:' },
+  { id: 'zh', title: 'Kanton Zürich', file: 'data/regions-zh.json', kind: 'bezirk', kindLabel: 'Bezirke',
+    intro: 'Kanton Zürich, aufgeteilt in die 12 Bezirke. Schau dir die Lage an, dann setze die Karte zusammen.' },
+  { id: 'zg', title: 'Kanton Zug', file: 'data/regions-zg.json', kind: 'gemeinde', kindLabel: 'Gemeinden',
+    intro: 'Kanton Zug hat keine Bezirke: die Teile sind die 11 Gemeinden. Schau dir die Lage an, dann setze die Karte zusammen.' },
+  { id: 'sg', title: 'Kanton St. Gallen', file: 'data/regions-sg.json', kind: 'wahlkreis', kindLabel: 'Wahlkreise',
+    intro: 'Kanton St. Gallen, aufgeteilt in die 8 Wahlkreise. Schau dir die Lage an, dann setze die Karte zusammen.' },
+  { id: 'sz', title: 'Kanton Schwyz', file: 'data/regions-sz.json', kind: 'bezirk', kindLabel: 'Bezirke',
+    intro: 'Kanton Schwyz, aufgeteilt in die 6 Bezirke. Schau dir die Lage an, dann setze die Karte zusammen.' },
+  { id: 'ch', title: 'Schweiz – Kantone', file: 'data/regions-ch.json', kind: 'kanton', kindLabel: 'Kantone',
+    intro: 'Die Schweiz mit ihren 26 Kantonen. Schau dir die Lage an, dann setze die Karte zusammen.' },
+];
+
+export function mapById(id) { return MAPS.find((m) => m.id === id) || MAPS[0]; }
+
+/** Beschriftung: Kantone zeigen das Kuerzel, und den Namen wenn genug Platz ist. */
+export function pieceLabel(region, { zoom = 10, width = 80, height = 40 } = {}) {
+  if (region?.code) {
+    const room = (zoom >= 8.5 && width >= 64) || width * height >= 7000;
+    return room && region.name ? `${region.code} ${region.name}` : (region.code || region.short);
+  }
+  return region.short || region.name || '';
+}
+
+export const STORE_KEY = 'taxi-puzzle-v8';
+
+export function emptyStore() { return { mapId: 'lerngebiet', diff: 'medium', hintOn: false, best: {}, progress: {} }; }
+
+export function readStore(raw) {
+  const base = emptyStore();
+  let parsed = null;
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) parsed = raw;
+  else if (typeof raw === 'string' && raw) { try { parsed = JSON.parse(raw); } catch { parsed = null; } }
+  if (!parsed || typeof parsed !== 'object') return base;
+  const mapId = MAPS.some((m) => m.id === parsed.mapId) ? parsed.mapId : 'lerngebiet';
+  const diff = (parsed.diff === 'easy' || parsed.diff === 'hard') ? parsed.diff : 'medium';
+  const best = (parsed.best && typeof parsed.best === 'object') ? parsed.best : {};
+  const progress = (parsed.progress && typeof parsed.progress === 'object') ? parsed.progress : {};
+  return { mapId, diff, hintOn: !!parsed.hintOn, best, progress };
+}
+
+export function bestKey(mapId, diffId) { return `${mapId}-${diffId}`; }
+
+export function snapshotProgress(state, { elapsed = 0, hintOn = false, finished = false } = {}) {
+  if (!state) return null;
+  return {
+    placed: Object.keys(state.placed || {}),
+    order: (state.order || []).slice(),
+    moves: state.moves || 0,
+    missed: state.missed || 0,
+    elapsed: Math.max(0, Math.round(elapsed)),
+    hintOn: !!hintOn,
+    finished: !!finished,
+  };
+}

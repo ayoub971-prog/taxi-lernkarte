@@ -5,6 +5,13 @@
   background: #fff; border-bottom: 1px solid var(--line); min-height: 58px; z-index: 4; }
 #pz-back { flex: none; min-height: 48px; padding: 8px 14px; font-size: 16px; text-decoration: none; color: inherit; display: inline-flex; align-items: center; }
 #pz-title { flex: 1; margin: 0; font-size: 18px; line-height: 1.2; }
+#pz-maps { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 10px; background: #fff; border-bottom: 1px solid var(--line);
+  overflow-x: auto; -webkit-overflow-scrolling: touch; }
+#pz-maps button { min-height: 48px; padding: 8px 14px; font-size: 16px; font-weight: 700; border-radius: 12px; border: 1px solid var(--line);
+  background: #fff; color: inherit; cursor: pointer; white-space: nowrap; }
+#pz-maps button[aria-pressed="true"] { background: var(--red); color: #fff; border-color: var(--red-dark); }
+#puzzle[data-mode="puzzle"] #pz-maps { display: none; }
+.pz-map-label span { font-size: var(--pz-label, 15px); }
 #pz-stats { display: flex; gap: 12px; align-items: baseline; font-size: 18px; font-weight: 700; }
 #pz-stats[hidden] { display: none !important; }
 #pz-time { color: var(--green); font-variant-numeric: tabular-nums; }
@@ -72,6 +79,8 @@
 
 /* Querformat: Teile rechts, Spielfeld links, Werkzeuge oben in der Leiste verdichtet */
 @media (orientation: landscape) and (max-height: 700px) {
+  #pz-maps { flex-wrap: nowrap; padding: 6px 10px; }
+  #pz-maps button { min-height: 44px; font-size: 15px; }
   #pz-title { font-size: 16px; }
   #pz-bar { min-height: 50px; padding: 4px 10px; padding-left: max(10px, env(safe-area-inset-left)); }
   #pz-map-wrap #map { inset: 0 280px 0 0; }

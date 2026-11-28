@@ -10,13 +10,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#b71c1c">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="Die Karte von Wädenswil bis Zürich als Regionen-Puzzle: anschauen, dann zusammensetzen.">
-  <link rel="manifest" href="manifest.webmanifest?v=7">
-  <link rel="icon" href="icons/icon.svg?v=7" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/icon-192.png?v=7">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=7">
-  <link rel="stylesheet" href="styles.css?v=7">
-  <link rel="stylesheet" href="puzzle.css?v=7">
+  <meta name="description" content="Karten-Puzzle: Lerngebiet, Kantone Zürich, Zug, St. Gallen, Schwyz und die Schweiz – anschauen, dann zusammensetzen.">
+  <link rel="manifest" href="manifest.webmanifest?v=8">
+  <link rel="icon" href="icons/icon.svg?v=8" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png?v=8">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="puzzle.css?v=8">
 </head>
 <body id="puzzle" data-mode="map">
   <header id="pz-bar">
@@ -27,6 +27,7 @@
       <span id="pz-time">0:00</span>
     </div>
   </header>
+  <nav id="pz-maps" aria-label="Karte wählen"></nav>
 
   <main id="pz-main">
     <section id="pz-map-wrap" aria-label="Karte der Regionen">
@@ -75,7 +76,7 @@
 
   <p id="pz-copy">Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende · Regionen aus OSM-Grenzen (ODbL)</p>
 
-  <script src="vendor/leaflet/leaflet.js?v=7"></script>
-  <script type="module" src="js/puzzle.js?v=7"></script>
+  <script src="vendor/leaflet/leaflet.js?v=8"></script>
+  <script type="module" src="js/puzzle.js?v=8"></script>
 </body>
 </html>

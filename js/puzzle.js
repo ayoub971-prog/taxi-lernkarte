@@ -1,16 +1,43 @@
 // Regionen-Puzzle: zuerst die echte OSM-Karte, dann Teile aus den Regionsgrenzen.
-import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle } from './puzzle-logic.js?v=7';
+import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=8';
 
 const COLORS = ['#c62828', '#1565c0', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#ad1457', '#283593', '#558b2f', '#00897b', '#f9a825', '#5d4037', '#0277bd', '#6d4c41', '#4527a0', '#c2185b', '#37474f', '#00695c', '#e65100', '#1a237e', '#33691e'];
 
 const $ = (s, r = document) => r.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const boardEl = $('#pz-board'), viewEl = $('#pz-view'), trayEl = $('#pz-tray');
-const data = await (await fetch('data/regions.json?v=7')).json();
-const regions = data.regions;
-const ids = regions.map((r) => r.id);
-const byId = Object.fromEntries(regions.map((r) => [r.id, r]));
-const geoBbox = padBbox(unionBbox(regions), 0.05);
+const dataCache = new Map();
+let store = readStore(localStorage.getItem(STORE_KEY));
+let currentMap = mapById(store.mapId);
+let data, regions, ids, byId, geoBbox;
+
+async function loadMapData(spec) {
+  if (dataCache.has(spec.id)) return dataCache.get(spec.id);
+  const d = await (await fetch(`${spec.file}?v=8`)).json();
+  dataCache.set(spec.id, d);
+  return d;
+}
+function applyData(d) {
+  data = d;
+  regions = d.regions;
+  ids = regions.map((r) => r.id);
+  byId = Object.fromEntries(regions.map((r) => [r.id, r]));
+  geoBbox = padBbox(unionBbox(regions), 0.04);
+}
+function updateStartButton() {
+  const saved = store.progress[currentMap?.id];
+  $('#pz-start').textContent = (saved && !saved.finished && saved.placed?.length) ? '🧩 Puzzle weiter spielen' : '🧩 Zum Puzzle machen';
+}
+function persist() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch { /* */ } }
+function saveProgress({ finished = false } = {}) {
+  if (!currentMap || !game) return;
+  const elapsed = startedAt ? (Date.now() - startedAt) : 0;
+  store.progress[currentMap.id] = snapshotProgress(game, { elapsed, hintOn, finished });
+  store.mapId = currentMap.id;
+  store.diff = diff.id;
+  store.hintOn = hintOn;
+  persist();
+}
 
 const map = L.map('map', { zoomControl: true, attributionControl: true, maxZoom: 16, zoomSnap: 0.25, zoomDelta: 0.5 });
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -19,14 +46,13 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 }).addTo(map);
 function fitArea() {
   map.invalidateSize({ animate: false, pan: false });
+  if (!geoBbox) return;
   const bounds = L.latLngBounds([[geoBbox[1], geoBbox[0]], [geoBbox[3], geoBbox[2]]]);
-  const z = map.getBoundsZoom(bounds, false) || 11;
-  map.setView(bounds.getCenter(), Math.min(13, Math.max(10, z)), { animate: false });
+  const z = map.getBoundsZoom(bounds, false);
+  map.setView(bounds.getCenter(), Number.isFinite(z) ? Math.min(13, z) : 8, { animate: false });
+  const fs = (z >= 10 ? 15 : z >= 8.5 ? 13 : z >= 7.5 ? 12 : 11);
+  document.body.style.setProperty('--pz-label', fs + 'px');
 }
-fitArea();
-setTimeout(fitArea, 80);
-setTimeout(fitArea, 400);
-
 const overlays = L.layerGroup().addTo(map);
 function drawOverlays() {
   overlays.clearLayers();
@@ -35,14 +61,14 @@ function drawOverlays() {
     const latlngs = r.rings.map((ring) => ring.map(([lng, lat]) => [lat, lng]));
     L.polygon(latlngs, { color, weight: 2.5, fillColor: color, fillOpacity: 0.22, interactive: false }).addTo(overlays);
     const [lng, lat] = labelPoint(r.rings);
+    const label = pieceLabel(r, { zoom: map.getZoom() || 8, width: 90, height: 40 });
     L.marker([lat, lng], {
       interactive: false, keyboard: false,
-      icon: L.divIcon({ className: 'pz-map-label', html: `<span>${esc(r.short)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      icon: L.divIcon({ className: 'pz-map-label', html: `<span>${esc(label)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
     }).addTo(overlays);
   });
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-drawOverlays();
 
 const style = document.createElement('style');
 style.textContent = `.pz-map-label { background: none !important; border: 0 !important; }
@@ -60,7 +86,7 @@ function setMode(mode) {
   $('#pz-play').hidden = mode !== 'puzzle';
   $('#pz-tools').hidden = mode !== 'puzzle';
   $('#pz-stats').hidden = mode !== 'puzzle';
-  if (mode === 'map') { setTimeout(fitArea, 50); }
+  if (mode === 'map') { updateStartButton(); setTimeout(fitArea, 50); }
 }
 
 function waitTiles(ms = 8000) {
@@ -212,11 +238,13 @@ function finish() {
   clearInterval(timer);
   const ms = Date.now() - startedAt;
   $('#pz-time').textContent = formatTime(ms);
-  const key = 'taxi-puzzle-best-' + diff.id;
-  const prev = +localStorage.getItem(key) || 0;
-  const best = !prev || ms < prev;
-  if (best) localStorage.setItem(key, String(ms));
-  $('#pz-done-text').textContent = `${ids.length} Regionen in ${formatTime(ms)} · ${game.moves} Züge` + (best ? ' · neue Bestzeit!' : (prev ? ` · Bestzeit ${formatTime(prev)}` : ''));
+  const key = bestKey(currentMap.id, diff.id);
+  const prev = +store.best[key] || 0;
+  const isBest = !prev || ms < prev;
+  if (isBest) store.best[key] = ms;
+  saveProgress({ finished: true });
+  const unit = currentMap.kindLabel || 'Teile';
+  $('#pz-done-text').textContent = `${ids.length} ${unit} in ${formatTime(ms)} · ${game.moves} Züge` + (isBest ? ' · neue Bestzeit!' : (prev ? ` · Bestzeit ${formatTime(prev)}` : ''));
   $('#pz-done').hidden = false;
   try { navigator.vibrate?.([40, 40, 80]); } catch { /* */ }
 }
@@ -260,7 +288,7 @@ async function startPuzzle(keepDiff = true) {
     slot.appendChild(ghost);
     const sn = document.createElement('div');
     sn.className = 'slot-name';
-    sn.textContent = r.short;
+    sn.textContent = pieceLabel(r, { width: ghost._cssW, height: ghost._cssH, zoom: 11 });
     slot.appendChild(sn);
     boardEl.appendChild(slot);
 
@@ -272,7 +300,7 @@ async function startPuzzle(keepDiff = true) {
     el.appendChild(c);
     const nm = document.createElement('div');
     nm.className = 'nm';
-    nm.textContent = r.short;
+    nm.textContent = pieceLabel(r, { width: c._cssW, height: c._cssH, zoom: 11 });
     el.appendChild(nm);
 
     const piece = { id: r.id, el, w: c._cssW, h: c._cssH, tx: c._minX, ty: c._minY, placed: false, color };
@@ -280,8 +308,18 @@ async function startPuzzle(keepDiff = true) {
     targets[r.id] = { x: c._minX, y: c._minY };
   });
 
-  game = startGame(ids);
-  startedAt = Date.now();
+  const saved = store.progress[currentMap.id];
+  const resume = saved && !saved.finished && Array.isArray(saved.placed) && (saved.placed.length > 0 || (saved.elapsed || 0) > 0);
+  game = startGame(resume && saved.order?.length ? saved.order : ids);
+  if (resume) { game = { ...game, moves: saved.moves || 0, missed: saved.missed || 0 }; }
+  startedAt = Date.now() - (resume ? (saved.elapsed || 0) : 0);
+  if (resume) saved.placed.forEach((id) => {
+    const p = pieces[id]; if (!p) return;
+    const res = tryPlace(game, id, p.tx, p.ty, targets, SNAP_TOL);
+    game = res.state;
+    if (res.snapped) { p.placed = true; p.el.classList.add('placed'); placeEl(p, p.tx, p.ty); boardEl.appendChild(p.el); }
+  });
+  if (resume && saved.hintOn) hintOn = true;
   clearInterval(timer);
   timer = setInterval(tick, 250);
   tick();
@@ -291,6 +329,7 @@ async function startPuzzle(keepDiff = true) {
   fitBoardView();
   layoutTray();
   $('#pz-start').disabled = false;
+  saveProgress({ finished: false });
 }
 
 function currentTol() { return SNAP_TOL / Math.max(0.5, boardT.s); }
@@ -439,7 +478,7 @@ viewEl.addEventListener('wheel', (e) => {
 }, { passive: false });
 
 $('#pz-start').addEventListener('click', () => startPuzzle());
-$('#pz-again').addEventListener('click', () => { $('#pz-done').hidden = true; setMode('map'); setTimeout(() => startPuzzle(), 80); });
+$('#pz-again').addEventListener('click', () => { delete store.progress[currentMap.id]; persist(); $('#pz-done').hidden = true; setMode('map'); setTimeout(() => startPuzzle(), 80); });
 $('#pz-to-map').addEventListener('click', () => { $('#pz-done').hidden = true; setMode('map'); });
 $('#pz-hint').addEventListener('click', () => { hintOn = !hintOn; applyDiff(); });
 $('#pz-shuffle').addEventListener('click', () => {
@@ -449,6 +488,7 @@ $('#pz-shuffle').addEventListener('click', () => {
 });
 $('#pz-diff').addEventListener('change', (e) => {
   diff = DIFFICULTY[e.target.value] || DIFFICULTY.medium;
+  store.diff = diff.id; persist();
   applyDiff();
 });
 $('#pz-peek').addEventListener('click', () => {
@@ -490,15 +530,65 @@ addEventListener('resize', () => {
   else map.invalidateSize();
 });
 
+
+function renderPicker() {
+  const nav = $('#pz-maps');
+  nav.innerHTML = '';
+  for (const m of MAPS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.id = m.id;
+    b.textContent = m.title;
+    b.setAttribute('aria-pressed', m.id === currentMap.id ? 'true' : 'false');
+    b.addEventListener('click', () => selectMap(m.id));
+    nav.appendChild(b);
+  }
+}
+
+async function selectMap(id, { force = false } = {}) {
+  const spec = mapById(id);
+  if (!force && currentMap && spec.id === currentMap.id && data) return;
+  if (game && document.body.dataset.mode === 'puzzle') saveProgress({ finished: false });
+  currentMap = spec;
+  store.mapId = spec.id;
+  persist();
+  renderPicker();
+  $('#pz-done').hidden = true;
+  setMode('map');
+  $('#pz-intro').textContent = spec.intro;
+  $('#pz-title').textContent = spec.title;
+  updateStartButton();
+  applyData(await loadMapData(spec));
+  drawOverlays();
+  fitArea();
+  setTimeout(fitArea, 80);
+  setTimeout(fitArea, 400);
+  game = null; pieces = null; master = null;
+}
+
+diff = DIFFICULTY[store.diff] || DIFFICULTY.medium;
+hintOn = !!store.hintOn;
+$('#pz-diff').value = diff.id;
+addEventListener('pagehide', () => { if (document.body.dataset.mode === 'puzzle') saveProgress({ finished: false }); });
+addEventListener('visibilitychange', () => { if (document.hidden && document.body.dataset.mode === 'puzzle') saveProgress({ finished: false }); });
+
+await selectMap(currentMap.id, { force: true });
+
 // Fuer Tests
 window.__puzzle = {
-  regions, ids, data,
+  get regions() { return regions; },
+  get ids() { return ids; },
+  get data() { return data; },
+  get mapId() { return currentMap.id; },
+  get maps() { return MAPS; },
   get mode() { return document.body.dataset.mode; },
   get state() { return game; },
   get diff() { return diff; },
   get pieces() { return pieces; },
   get targets() { return targets; },
   start: () => startPuzzle(),
+  select: (id) => selectMap(id, { force: true }),
+  resetProgress() { delete store.progress[currentMap.id]; persist(); },
   placeCorrect(id) {
     const p = pieces[id];
     if (!p || p.placed) return false;

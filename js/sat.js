@@ -3,7 +3,7 @@
 //   Fair Use des Kartendienstes wmts.geo.admin.ch: 1'200 Anfragen pro Minute, wir laden nur, was auf dem Bildschirm ist.
 // 2D (Leaflet): eigene Kachelebene statt der OSM-Kacheln. Fahrersicht (MapLibre): Rasterquelle unter den Vektorebenen (map3d.js).
 // Die Wahl steht in settings.satellite und wird gemerkt. Knoepfe: alle Elemente mit der Klasse .sat-btn.
-import { SAT_URL } from './map3d.js?v=7';
+import { SAT_URL } from './map3d.js?v=8';
 
 export function initSat(ctx) {
   const { L, map, store, gl } = ctx;
