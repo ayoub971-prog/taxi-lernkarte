@@ -8,7 +8,9 @@ Live: <https://ayoub971-prog.github.io/taxi-lernkarte/>
 
 ## Funktionen
 
-> **Stand Version 12:** **Puzzle in der unteren Leiste.** Der Knopf 🧩 «Puzzle» sitzt unten in der Navigationsleiste neben Karte, Orte, Üben, Fahren und Mehr. Ein Tipp öffnet die Puzzle-Seite. In der rechten Kartenspalte ist er nicht mehr. Die Leiste bleibt auf dem Handy lesbar, die Zoom-Knöpfe bleiben frei.
+> **Stand Version 13:** **Puzzle-Namen klar lesbar.** Die Namen auf den Teilen (Ablage, beim Ziehen, gelegt) und in der Vorschau sind gross (etwa 20 px), schwarz und fett, mit weissem Schildchen und Umriss. Lange Namen werden umbrochen, kleine Teile behalten die grosse Schrift. Die Karte auf den Teilen ist etwas aufgehellt, die Ablage etwas höher.
+>
+> **Version 12:** **Puzzle in der unteren Leiste.** Der Knopf 🧩 «Puzzle» sitzt unten in der Navigationsleiste neben Karte, Orte, Üben, Fahren und Mehr. Ein Tipp öffnet die Puzzle-Seite. In der rechten Kartenspalte ist er nicht mehr. Die Leiste bleibt auf dem Handy lesbar, die Zoom-Knöpfe bleiben frei.
 >
 > **Version 11:** **Puzzle-Knopf rechts, eigene Puzzle-App.** Der grosse rote Knopf «Regionen-Puzzle» unten links ist weg (er hat die Zoom-Knöpfe verdeckt). Stattdessen gibt es in der rechten Spalte (neben Standort, Satellit, Namen) einen kleinen Knopf 🧩 «Puzzle». Die Puzzle-Seite ist eine eigene Web-App: Manifest `puzzle.webmanifest`, Name «Taxi-Puzzle», eigenes Symbol. Man kann sie zusätzlich zur Taxi-Lernkarte auf den Startbildschirm legen. «Zurück» führt zur Karte.
 >

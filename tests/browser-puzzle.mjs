@@ -154,6 +154,17 @@ await step('Hochformat 412x915: Karte fuellt mindestens 75 % der Hoehe (Vorschau
   assert.ok(play.pct >= 0.75, 'Puzzleflaeche zu klein: ' + JSON.stringify(play));
   assert.ok(play.minBtn >= 48, 'Werkzeuge zu klein: ' + JSON.stringify(play));
   assert.ok(!play.overflow, 'Werkzeuge laufen ueber: ' + JSON.stringify(play));
+  const names = await ev(`return [...document.querySelectorAll('#pz-tray .pz-piece .nm, #pz-board .pz-piece .nm')]
+    .filter((el) => getComputedStyle(el).display !== 'none')
+    .map((el) => {
+      const cs = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const col = cs.color.split('(')[1].split(',').map((x) => parseFloat(x));
+      return { text: (el.textContent || '').trim(), h: box.height, fs: parseFloat(cs.fontSize),
+        dark: col.length >= 3 && col[0] < 50 && col[1] < 50 && col[2] < 50, bg: cs.backgroundColor };
+    });`);
+  assert.ok(names.length > 0, 'keine Puzzle-Namen');
+  assert.ok(names.every((x) => x.fs >= 18 && x.h >= 18 && x.dark), 'Namen zu klein oder zu hell: ' + JSON.stringify(names));
   await ev(`__puzzle.placeAllBut(Math.max(4, __puzzle.ids.length - 8))`);
   await sleep(300);
   await shot('02-nachher-puzzle-412x915', 500);

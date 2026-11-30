@@ -30,8 +30,8 @@ export function initMap3d(ctx) {
   function loadScript() {
     if (window.maplibregl) return Promise.resolve();
     return new Promise((resolve, reject) => {
-      const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = 'vendor/maplibre/maplibre-gl.css?v=12'; document.head.append(link);
-      const s = document.createElement('script'); s.src = 'vendor/maplibre/maplibre-gl.js?v=12';
+      const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = 'vendor/maplibre/maplibre-gl.css?v=13'; document.head.append(link);
+      const s = document.createElement('script'); s.src = 'vendor/maplibre/maplibre-gl.js?v=13';
       s.onload = () => resolve(); s.onerror = () => reject(new Error('maplibre-script'));
       document.head.append(s);
     });

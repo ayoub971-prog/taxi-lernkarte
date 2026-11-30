@@ -2,14 +2,14 @@
 // Gas / Bremse / Links / Rechts als Bildschirm-Knoepfe (Multitouch), per Gamepad oder Tastatur.
 // Mission: "Fahre zum Paradeplatz" – Pfeil und Distanz zeigen die Richtung, am Ende gibt es Punkte und Sterne.
 // Rechenkern: game.js (Node-getestet). Eingabe: controls.js. Kamera: 3D hinter dem Auto (MapLibre) oder 2D gedreht (Leaflet).
-import { KIND_TEXT } from './restrict.js?v=12';
-import * as G from './game.js?v=12';
-import { createControls } from './controls.js?v=12';
-import { angleDiff } from './drive.js?v=12';
-import { formatDistance, distanceM } from './geo.js?v=12';
-import { STUFEN } from './places.js?v=12';
-import { naviBanner, renderBanner, etaInfo } from './navi.js?v=12';
-import { $, el, toast } from './ui.js?v=12';
+import { KIND_TEXT } from './restrict.js?v=13';
+import * as G from './game.js?v=13';
+import { createControls } from './controls.js?v=13';
+import { angleDiff } from './drive.js?v=13';
+import { formatDistance, distanceM } from './geo.js?v=13';
+import { STUFEN } from './places.js?v=13';
+import { naviBanner, renderBanner, etaInfo } from './navi.js?v=13';
+import { $, el, toast } from './ui.js?v=13';
 
 const fmtTime = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const ARROW = { links: '◀', geradeaus: '▲', rechts: '▶' };
@@ -56,7 +56,7 @@ export function initGame(ctx) {
 
   // ------------------------------------------------------------ Strassennetz laden
   function loadGraph() {
-    return (graphP ??= Promise.all([fetch('data/graph.json?v=12').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), ctx.restrict.load()])
+    return (graphP ??= Promise.all([fetch('data/graph.json?v=13').then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }), ctx.restrict.load()])
       .then(([raw, ne]) => { const gr = G.buildGraph(raw); G.buildBlocked(gr, ne); gr.wrongWay = G.wrongWayGates(gr); return gr; })
       .catch((e) => { graphP = null; throw e; }));
   }

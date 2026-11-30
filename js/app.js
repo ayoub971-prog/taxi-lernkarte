@@ -1,22 +1,22 @@
 // Taxi-Lernkarte – Hauptprogramm: Karte, Pins, Orte-Liste, eigene Orte, Sicherung, Navigation.
 // Quiz/Pruefung steckt in quizmode.js, der Fahrmodus in drivemode.js. Beide bekommen das Objekt `ctx`.
-import { PLACES, STUFEN, TYP_ICON, filterPlaces, BOX } from './places.js?v=12';
-import { distanceM, formatDistance } from './geo.js?v=12';
-import { createStore, makeBackup, parseBackup } from './store.js?v=12';
-import * as progress from './progress.js?v=12';
-import { $, $$, el, toast, confirmDialog, speak } from './ui.js?v=12';
-import { initQuiz } from './quizmode.js?v=12';
-import { initDrive } from './drivemode.js?v=12';
-import { initGame } from './gamemode.js?v=12';
-import { initOverview } from './overview.js?v=12';
-import { initZoomCtl } from './zoomctl.js?v=12';
-import { initRestrict } from './restrict.js?v=12';
-import { initSat } from './sat.js?v=12';
-import { initNaviUi } from './navi.js?v=12';
-import { initMap3d } from './map3d.js?v=12';
-import { layoutLabels, labelPriority } from './labels.js?v=12';
+import { PLACES, STUFEN, TYP_ICON, filterPlaces, BOX } from './places.js?v=13';
+import { distanceM, formatDistance } from './geo.js?v=13';
+import { createStore, makeBackup, parseBackup } from './store.js?v=13';
+import * as progress from './progress.js?v=13';
+import { $, $$, el, toast, confirmDialog, speak } from './ui.js?v=13';
+import { initQuiz } from './quizmode.js?v=13';
+import { initDrive } from './drivemode.js?v=13';
+import { initGame } from './gamemode.js?v=13';
+import { initOverview } from './overview.js?v=13';
+import { initZoomCtl } from './zoomctl.js?v=13';
+import { initRestrict } from './restrict.js?v=13';
+import { initSat } from './sat.js?v=13';
+import { initNaviUi } from './navi.js?v=13';
+import { initMap3d } from './map3d.js?v=13';
+import { layoutLabels, labelPriority } from './labels.js?v=13';
 
-export const APP_VERSION = '12';
+export const APP_VERSION = '13';
 const L = window.L;
 
 // ---------------------------------------------------------------- Speicher
@@ -205,7 +205,7 @@ $('#btn-labels').addEventListener('click', () => { store.setSetting('labels', !(
 
 // ---------------------------------------------------------------- Routen A / B (Lernskizze)
 let routesPromise = null;
-function loadRoutesAB() { return routesPromise ??= fetch('data/routes-ab.json?v=12').then((r) => r.json()); }
+function loadRoutesAB() { return routesPromise ??= fetch('data/routes-ab.json?v=13').then((r) => r.json()); }
 const routeLayers = {};
 const ROUTE_STYLE = {
   A: { color: '#1565c0', weight: 5, title: 'Variante A – Autobahn A3' },

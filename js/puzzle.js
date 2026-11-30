@@ -1,5 +1,5 @@
 // Regionen-Puzzle: zuerst die echte OSM-Karte, dann Teile aus den Regionsgrenzen.
-import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=12';
+import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=13';
 
 const COLORS = ['#c62828', '#1565c0', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#ad1457', '#283593', '#558b2f', '#00897b', '#f9a825', '#5d4037', '#0277bd', '#6d4c41', '#4527a0', '#c2185b', '#37474f', '#00695c', '#e65100', '#1a237e', '#33691e'];
 
@@ -13,7 +13,7 @@ let data, regions, ids, byId, geoBbox;
 
 async function loadMapData(spec) {
   if (dataCache.has(spec.id)) return dataCache.get(spec.id);
-  const d = await (await fetch(`${spec.file}?v=12`)).json();
+  const d = await (await fetch(`${spec.file}?v=13`)).json();
   dataCache.set(spec.id, d);
   return d;
 }
@@ -50,8 +50,7 @@ function fitArea() {
   const bounds = L.latLngBounds([[geoBbox[1], geoBbox[0]], [geoBbox[3], geoBbox[2]]]);
   const z = map.getBoundsZoom(bounds, false);
   map.setView(bounds.getCenter(), Number.isFinite(z) ? Math.min(13, z) : 8, { animate: false });
-  const fs = (z >= 10 ? 15 : z >= 8.5 ? 13 : z >= 7.5 ? 12 : 11);
-  document.body.style.setProperty('--pz-label', fs + 'px');
+  document.body.style.setProperty('--pz-label', '20px');
 }
 const overlays = L.layerGroup().addTo(map);
 function drawOverlays() {
@@ -61,7 +60,10 @@ function drawOverlays() {
     const latlngs = r.rings.map((ring) => ring.map(([lng, lat]) => [lat, lng]));
     L.polygon(latlngs, { color, weight: 2.5, fillColor: color, fillOpacity: 0.22, interactive: false }).addTo(overlays);
     const [lng, lat] = labelPoint(r.rings);
-    const label = pieceLabel(r, { zoom: map.getZoom() || 8, width: 90, height: 40 });
+    const z = map.getZoom() || 8;
+    // Viele Teile (Schweiz): in der Vorschau nur das Kuerzel, sonst stapeln sich die Namen.
+    const compact = regions.length >= 18 && z < 9.5;
+    const label = compact ? (r.code || r.short || r.name) : pieceLabel(r, { zoom: z, width: 90, height: 40 });
     L.marker([lat, lng], {
       interactive: false, keyboard: false,
       icon: L.divIcon({ className: 'pz-map-label', html: `<span>${esc(label)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
@@ -71,9 +73,7 @@ function drawOverlays() {
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 const style = document.createElement('style');
-style.textContent = `.pz-map-label { background: none !important; border: 0 !important; }
-.pz-map-label span { font: 800 15px/1.1 system-ui, sans-serif; color: #0b1320; text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 1px 0 #fff;
-  white-space: nowrap; transform: translate(-50%, -50%); display: inline-block; }`;
+style.textContent = `.pz-map-label { background: none !important; border: 0 !important; }`;
 document.head.appendChild(style);
 
 let game, targets, pieces, master, viewSize, startedAt, timer, diff = DIFFICULTY.medium, hintOn = false, boardT = { x: 0, y: 0, s: 1 };
@@ -152,8 +152,13 @@ function makeShapeCanvas(ringsPx, fill, stroke, line, alpha = 1) {
   path();
   ctx.save();
   ctx.clip('evenodd');
-  if (fill === 'map' && master) ctx.drawImage(master, -minX, -minY, master._w, master._h);
-  else if (fill) { ctx.fillStyle = fill; ctx.fill('evenodd'); }
+  if (fill === 'map' && master) {
+    ctx.filter = 'saturate(0.55) brightness(1.12)';
+    ctx.drawImage(master, -minX, -minY, master._w, master._h);
+    ctx.filter = 'none';
+    ctx.fillStyle = 'rgba(255,255,255,0.32)';
+    ctx.fill('evenodd');
+  } else if (fill) { ctx.fillStyle = fill; ctx.fill('evenodd'); }
   ctx.restore();
   path();
   ctx.strokeStyle = stroke; ctx.lineWidth = line; ctx.lineJoin = 'round'; ctx.globalAlpha = alpha; ctx.stroke();
@@ -168,9 +173,10 @@ function applyDiff() {
   $('#pz-hint').setAttribute('aria-pressed', hintOn ? 'true' : 'false');
 }
 
+function nameInv(s) { return 1 / Math.max(0.2, Number(s) || 1); }
 function trayScale(piece) {
   const landscape = matchMedia('(orientation: landscape) and (max-height: 700px)').matches || (innerWidth >= 900 && innerWidth > innerHeight);
-  const maxW = landscape ? 200 : 140, maxH = landscape ? 110 : 86;
+  const maxW = landscape ? 220 : 160, maxH = landscape ? 124 : 100;
   return Math.min(1, maxW / piece.w, maxH / piece.h);
 }
 
@@ -181,6 +187,7 @@ function layoutTray() {
     const s = trayScale(p);
     p.el.style.transform = `scale(${s})`;
     p.el.style.transformOrigin = 'top left';
+    p.el.style.setProperty('--pz-inv', String(nameInv(s)));
     p.el.style.width = p.w + 'px';
     p.el.style.height = p.h + 'px';
     p.el.style.marginRight = (p.w * (s - 1)) + 'px';
@@ -191,6 +198,7 @@ function layoutTray() {
 
 function setBoardTransform() {
   boardEl.style.transform = `translate(${boardT.x}px, ${boardT.y}px) scale(${boardT.s})`;
+  boardEl.style.setProperty('--pz-inv', String(nameInv(boardT.s)));
 }
 
 function screenToBoard(x, y) {
@@ -212,6 +220,7 @@ function placeEl(p, x, y) {
   p.el.style.transform = '';
   p.el.style.margin = '0';
   p.el.style.position = 'absolute';
+  p.el.style.removeProperty('--pz-inv');
 }
 
 function onSnap(p) {
@@ -368,6 +377,7 @@ function pointerDown(e, p) {
   p.holdS = sc;
   p.el.style.transform = `scale(${sc})`;
   p.el.style.transformOrigin = '0 0';
+  p.el.style.setProperty('--pz-inv', String(nameInv(sc)));
   p.el.style.margin = '0';
   p.el.style.position = 'fixed';
   p.el.style.left = (e.clientX - p.grabX * sc) + 'px';
@@ -582,10 +592,10 @@ async function selectMap(id, { force = false } = {}) {
   updateStartButton();
   const tip = $('#pz-tip'); if (tip) { tip.hidden = true; $('#pz-info').setAttribute('aria-expanded', 'false'); }
   applyData(await loadMapData(spec));
-  drawOverlays();
-  fitArea();
-  setTimeout(fitArea, 80);
-  setTimeout(fitArea, 400);
+  const refreshMapView = () => { fitArea(); drawOverlays(); };
+  refreshMapView();
+  setTimeout(refreshMapView, 80);
+  setTimeout(refreshMapView, 400);
   game = null; pieces = null; master = null;
 }
 
