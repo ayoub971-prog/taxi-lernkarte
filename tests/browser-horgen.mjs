@@ -1,5 +1,5 @@
 // Browser-Test «Bezirk Horgen»: Liste je Gemeinde, Abzeichen (Zoom, Ausduennen, Filter, Name per Tipp), hervorgehobene Strassen
-// (Pastellfarben, 6 px, Deckkraft 0.5, Name entlang der Linie, Tipp = Name + Gemeinde, Filter), alle Quizarten, Lernstand in localStorage.
+// (Pastellfarben, 6 px, Deckkraft 0.5, Name wiederholt entlang der Linie ab Zoom 14, Hausnummern ab Zoom 17, Filter), alle Quizarten, Lernstand in localStorage.
 // Start: node tests/browser-horgen.mjs      Screenshots: /workspace/taxi-shots/horgen (oder SHOTS_DIR), Format 412x915.
 import assert from 'node:assert/strict';
 import { launch, sleep } from './cdp.mjs';
@@ -72,6 +72,7 @@ await step('Filter + Legende: 9 Kategorien mit Abzeichen, im Bild, keine Überde
     return { f: R(f), tools: R(document.querySelector('#map-tools')), nav: R(document.querySelector('#nav')), n: cats.length, small: cats.filter((c) => c.getBoundingClientRect().height < 44).length,
       names: cats.map((c) => c.textContent.trim()), codes: cats.map((c) => c.querySelector('.hbadge').textContent), w: innerWidth, h: innerHeight, pressed: cats.map((c) => c.getAttribute('aria-pressed')) };`);
   assert.equal(r.n, 9); assert.equal(r.small, 0); assert.ok(r.f.l >= 0 && r.f.r <= r.w && r.f.b <= r.nav.t, JSON.stringify(r.f)); assert.ok(!overlap(r.f, r.tools), 'Filter überdeckt Werkzeuge');
+  assert.equal(await ev(`return document.querySelector('#hf-housenr').checked`), true, 'Hausnummern standardmässig an');
   for (const nm of ['Spital', 'Bahnhof', 'Altersheim', 'Hotel', 'Gemeindehaus', 'Schule', 'Einkauf', 'Polizei', 'Fähre']) assert.ok(r.names.some((x) => x.includes(nm)), nm);
   assert.ok(r.codes.includes('H') && r.codes.includes('AH'));
   await shot('06-filter-legende', 400);
@@ -149,13 +150,25 @@ await step('Strassen: Pastelltöne, 6 px, Deckkraft 0.5, mehrere Farben; erst ab
   await shot('12-strassen-horgen-zoom15', 300);
 });
 
-await step('Strassen-Namen entlang der Linie: gross, lesbar, gedreht, nicht überlappend', async () => {
+await step('Strassen-Namen: ab Zoom 14, wiederholt entlang der Linie, gross, lesbar, nicht überlappend', async () => {
+  await view(47.2625, 8.5930, 13); await sleep(400);
+  assert.equal(await ev(`return document.querySelectorAll('#map .hg-lbl').length`), 0, 'bei Zoom 13 keine Namen');
+  await view(47.2595, 8.6000, 14.2); await sleep(600);
+  const at14 = await ev(`const ls = [...document.querySelectorAll('#map .hg-lbl')].map((e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { t: e.textContent.trim(), w: b.width, h: b.height, fs: parseFloat(cs.fontSize), sh: cs.textShadow !== 'none', l: b.left, tp: b.top, r: b.right, b: b.bottom }; }); return ls;`);
+  assert.ok(at14.length >= 2, 'ab Zoom 14 Namen: ' + at14.length);
+  assert.ok(at14.every((x) => x.fs >= 15 && x.sh), JSON.stringify(at14.slice(0, 3)));
+  const counts = {}; for (const x of at14) counts[x.t] = (counts[x.t] || 0) + 1;
+  assert.ok(Object.values(counts).some((n) => n >= 2) || at14.filter((x) => /Seestrasse|Alte Landstrasse/.test(x.t)).length >= 2, 'Namen nicht wiederholt: ' + JSON.stringify(counts));
+  for (let i = 0; i < at14.length; i++) for (let j = i + 1; j < at14.length; j++) assert.ok(!(Math.min(at14[i].r, at14[j].r) - Math.max(at14[i].l, at14[j].l) > 6 && Math.min(at14[i].b, at14[j].b) - Math.max(at14[i].tp, at14[j].tp) > 6), `Namen überlappen: ${at14[i].t}/${at14[j].t}`);
+  await shot('13-strassen-namen-wiederholt-zoom14', 400);
   await view(47.2625, 8.5930, 16); await sleep(500);
-  const r = await ev(`const ls = [...document.querySelectorAll('#map .hg-lbl')].map((e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { t: e.textContent, w: b.width, h: b.height, fs: parseFloat(cs.fontSize), tr: cs.transform, sh: cs.textShadow !== 'none', l: b.left, tp: b.top, r: b.right, b: b.bottom }; }); return ls;`);
-  assert.ok(r.length >= 2, 'Namen sichtbar: ' + r.length); assert.ok(r.every((x) => x.fs >= 14 && x.sh));
-  assert.ok(r.some((x) => /strasse|weg/i.test(x.t)));
+  const r = await ev(`const ls = [...document.querySelectorAll('#map .hg-lbl')].map((e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { t: e.textContent.trim(), w: b.width, h: b.height, fs: parseFloat(cs.fontSize), sh: cs.textShadow !== 'none', l: b.left, tp: b.top, r: b.right, b: b.bottom }; }); return ls;`);
+  assert.ok(r.length >= 3, 'bei Zoom 16 mehr Namen: ' + r.length);
+  assert.ok(r.every((x) => x.fs >= 15 && x.sh));
+  const c2 = {}; for (const x of r) c2[x.t] = (c2[x.t] || 0) + 1;
+  assert.ok(Object.values(c2).some((n) => n >= 2), 'bei Zoom 16 wiederholt: ' + JSON.stringify(c2));
   for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) assert.ok(!(Math.min(r[i].r, r[j].r) - Math.max(r[i].l, r[j].l) > 6 && Math.min(r[i].b, r[j].b) - Math.max(r[i].tp, r[j].tp) > 6), `Namen überlappen: ${r[i].t}/${r[j].t}`);
-  await shot('13-strassen-namen-zoom16', 300);
+  await shot('13b-strassen-namen-zoom16', 300);
 });
 
 await step('Tippen auf eine Strasse zeigt Name und Gemeinde', async () => {
@@ -173,6 +186,48 @@ await step('Filter «Strassen färben» schaltet die Linien und Namen aus und wi
   await shot('15-strassen-aus', 300);
   await click('#hf-streets'); await sleep(500);
   assert.ok((await ev(`return document.querySelectorAll('#map path.hg-street').length`)) > 3);
+  await click('#hf-close');
+});
+
+
+await step('Hausnummern: erst ab Zoom 17, klein und lesbar; Anfang/Ende hervorgehoben; Antippen zeigt die Adresse', async () => {
+  await ev(`${T}.horgen.loadHouses()`); await waitFor(`${T}.horgen.houses() && ${T}.horgen.houses().length > 100`, 15000);
+  await view(47.2627, 8.5900, 16); await sleep(400);
+  assert.equal(await ev(`return document.querySelectorAll('#map .hg-nr').length`), 0, 'bei Zoom 16 keine Hausnummern');
+  await view(47.2627, 8.5900, 17.4); await sleep(800);
+  const r = await ev(`const ns = [...document.querySelectorAll('#map .hg-nr')].map((e) => { const b = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { t: e.textContent.trim(), end: e.classList.contains('end'), fs: parseFloat(cs.fontSize), sh: cs.textShadow !== 'none' || cs.backgroundColor !== 'rgba(0, 0, 0, 0)', l: b.left, tp: b.top, r: b.right, b: b.bottom, fw: cs.fontWeight }; });
+    return { n: ns.length, ends: ns.filter((x) => x.end).length, fs: ns.map((x) => x.fs), all: ns, total: ${T}.horgen.houses().length };`);
+  assert.ok(r.n >= 8, 'Nummern sichtbar: ' + JSON.stringify({ n: r.n, ends: r.ends, total: r.total }));
+  assert.ok(r.all.every((x) => x.fs >= 11 && x.t.length > 0));
+  assert.ok(r.total >= 4000);
+  for (let i = 0; i < r.all.length; i++) for (let j = i + 1; j < r.all.length; j++) {
+    const a = r.all[i], c = r.all[j];
+    assert.ok(!(Math.min(a.r, c.r) - Math.max(a.l, c.l) > 3 && Math.min(a.b, c.b) - Math.max(a.tp, c.tp) > 3), `Nummern überlappen: ${a.t}/${c.t}`);
+  }
+  await shot('30-hausnummern-zoom17', 400);
+  // eine Nummer in der Kartenmitte antippen
+  const tgt = await ev(`const mapR = document.querySelector('#map').getBoundingClientRect(), navT = document.querySelector('#nav').getBoundingClientRect().top;
+    const ns = [...document.querySelectorAll('#map .hg-nr')].map((e) => { const b = e.getBoundingClientRect(); return { e, t: e.textContent.trim(), x: (b.left+b.right)/2, y: (b.top+b.bottom)/2, b }; })
+      .filter((x) => x.y > mapR.top + 80 && x.y < navT - 20 && x.x > mapR.left + 20 && x.x < mapR.right - 20);
+    const mid = ns.sort((a, b) => Math.hypot(a.x - innerWidth/2, a.y - innerHeight/2) - Math.hypot(b.x - innerWidth/2, b.y - innerHeight/2))[0];
+    return mid ? { x: mid.x, y: mid.y, t: mid.t } : null;`);
+  assert.ok(tgt, 'keine tippbare Nummer im Bild');
+  await clickAt(tgt.x, tgt.y); await waitFor('document.querySelector(".leaflet-popup-content")', 5000);
+  const pop = await ev(`return document.querySelector('.leaflet-popup-content').innerText`);
+  assert.match(pop, new RegExp(tgt.t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.match(pop, /Horgen|Wädenswil|Thalwil|Richterswil|Adliswil|Oberrieden|Kilchberg|Rüschlikon|Langnau/);
+  await ev(`${T}.map.closePopup()`);
+});
+
+await step('Filter «Hausnummern» schaltet die Nummern aus und wieder ein (standardmässig an)', async () => {
+  await view(47.2627, 8.5900, 17.4); await sleep(400);
+  await click('#btn-horgen'); await waitFor('!document.querySelector("#horgen-filter").hidden');
+  assert.equal(await ev(`return document.querySelector('#hf-housenr').checked`), true);
+  await shot('31-filter-hausnummern', 400);
+  await click('#hf-housenr'); await sleep(400);
+  assert.equal(await ev(`return document.querySelectorAll('#map .hg-nr').length`), 0, 'ausgeschaltet');
+  await click('#hf-housenr'); await sleep(500);
+  assert.ok((await ev(`return document.querySelectorAll('#map .hg-nr').length`)) >= 8, 'wieder an');
   await click('#hf-close');
 });
 

@@ -1,31 +1,33 @@
 // Lernset «Bezirk Horgen» in der App: Gemeinde-Liste, Abzeichen und hervorgehobene Strassen auf der Karte, Quiz.
 // Logik ohne Browser: horgen.js. Daten: data/horgen*.json (© OpenStreetMap-Mitwirkende, ODbL).
 // Nutzt vorhandene Bausteine: Pins (renderMarkers), Quiz-Karte und Wo-/Name-Quiz (quizmode.js), Lernstand (progress.js, localStorage).
-import { PLACES } from './places.js?v=15';
-import { distanceM, formatDistance } from './geo.js?v=15';
-import * as progress from './progress.js?v=15';
-import { shuffle } from './quiz.js?v=15';
-import * as H from './horgen.js?v=15';
-import { $, el, toast } from './ui.js?v=15';
+import { PLACES } from './places.js?v=16';
+import { distanceM, formatDistance } from './geo.js?v=16';
+import * as progress from './progress.js?v=16';
+import { shuffle } from './quiz.js?v=16';
+import * as H from './horgen.js?v=16';
+import { $, el, toast } from './ui.js?v=16';
 
 export function initHorgen(ctx) {
   const { L, map, store } = ctx;
-  let data = null, set = null, geo = null, poi = null;
+  let data = null, set = null, geo = null, poi = null, houses = null, houseAt = null;
   const gemIdx = {};
-  const ready = fetch('data/horgen.json?v=15').then((r) => r.json()).then((d) => {
+  const ready = fetch('data/horgen.json?v=16').then((r) => r.json()).then((d) => {
     data = d; set = H.buildSet(d, PLACES);
     d.gemeinden.forEach((g, i) => { gemIdx[g.id] = i; });
     d.strassen.forEach((s) => { s.color = H.streetColor(gemIdx[s.gem], d.strassen.filter((x) => x.gem === s.gem).indexOf(s)); });
     ctx.refresh();
     renderFilter();
   }).catch(() => { /* ohne Daten bleibt der Rest der App unveraendert */ });
-  let geoP = null, poiP = null;
-  const loadGeo = () => (geoP ??= fetch('data/horgen-geo.json?v=15').then((r) => r.json()).then((g) => { geo = g; }).catch(() => { geoP = null; }));
-  const loadPoi = () => (poiP ??= fetch('data/horgen-poi.json?v=15').then((r) => r.json()).then((g) => { poi = g.poi; }).catch(() => { poiP = null; }));
+  let geoP = null, poiP = null, houseP = null;
+  const loadGeo = () => (geoP ??= fetch('data/horgen-geo.json?v=16').then((r) => r.json()).then((g) => { geo = g; }).catch(() => { geoP = null; }));
+  const loadPoi = () => (poiP ??= fetch('data/horgen-poi.json?v=16').then((r) => r.json()).then((g) => { poi = g.poi; }).catch(() => { poiP = null; }));
+  const loadHouses = () => (houseP ??= fetch('data/horgen-hausnummern.json?v=16').then((r) => r.json()).then((g) => { houses = H.unpackHouses(g); houseAt = H.houseIndex(houses); }).catch(() => { houseP = null; }));
 
   // ------------------------------------------------------------ Einstellungen (localStorage ueber store)
   const cfg = () => store.state.settings;
   const streetsOn = () => cfg().hgStreets !== false;
+  const housesOn = () => cfg().hgHouses !== false;
   const catOn = (id) => (cfg().hgCats && id in cfg().hgCats ? !!cfg().hgCats[id] : H.CAT_BY_ID[id].on);
   const setCat = (id, v) => store.setSetting('hgCats', { ...(cfg().hgCats || {}), [id]: v });
   const gemName = (id) => (set ? set.gemName[id] : id);
@@ -33,8 +35,9 @@ export function initHorgen(ctx) {
 
   // ------------------------------------------------------------ Ebenen auf der Karte
   const pane = (name, z, none) => { const p = map.createPane(name); p.style.zIndex = z; if (none) p.style.pointerEvents = 'none'; };
-  pane('hgStreets', 450); pane('hgStreetLbl', 455, true); pane('hgHi', 470); pane('hgHiLbl', 475, true); pane('hgBadges', 580);
-  const streetGroup = L.layerGroup(), labelGroup = L.layerGroup(), badgeGroup = L.layerGroup(), hl = L.layerGroup().addTo(map);
+  pane('hgStreets', 450); pane('hgStreetLbl', 455, true); pane('hgNr', 460); pane('hgHi', 470); pane('hgHiLbl', 475, true); pane('hgBadges', 580);
+  const streetGroup = L.layerGroup(), labelGroup = L.layerGroup(), nrGroup = L.layerGroup(), badgeGroup = L.layerGroup(), hl = L.layerGroup().addTo(map);
+  let hiIds = new Set();
   const chainsOf = (id) => geo?.ketten?.[id] || [];
   const streetById = (id) => data?.strassen.find((s) => s.id === id);
   const lengthText = (m) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`);
@@ -53,24 +56,57 @@ export function initHorgen(ctx) {
       L.polyline(ch, { pane: 'hgStreets', color: s.color, weight: H.STREET_WEIGHT, opacity: H.STREET_OPACITY, lineCap: 'round', lineJoin: 'round', interactive: false, className: 'hg-street' }).addTo(streetGroup);
       // breite, fast unsichtbare Tippflaeche (Finger), zeigt Name und Gemeinde
       const hit = L.polyline(ch, { pane: 'hgStreets', color: '#000', weight: 26, opacity: 0.01, interactive: true, className: 'hg-street-hit' });
-      hit.on('click', (e) => { L.DomEvent.stopPropagation(e); L.popup({ maxWidth: 260 }).setLatLng(e.latlng).setContent(streetPopup(s)).openOn(map); });
+      hit.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        const near = houseAt ? H.nearestHouse(houseAt, e.latlng.lat, e.latlng.lng, 45) : null;
+        const node = streetPopup(s);
+        if (near) node.append(el('br'), el('span', {}, 'hier Nr. ' + near.n));
+        L.popup({ maxWidth: 260 }).setLatLng(e.latlng).setContent(node).openOn(map);
+      });
       hit.addTo(streetGroup);
     }
   }
   function drawLabels() {
     labelGroup.clearLayers();
     if (!data || !geo || !streetsOn() || map.getZoom() < H.LABEL_ZOOM) return;
-    const z = map.getZoom(), mpp = 156543.03 * Math.cos(47.25 * Math.PI / 180) / 2 ** z, b = map.getBounds().pad(0.05);
+    const z = map.getZoom(), b = map.getBounds().pad(0.08), sp = H.labelSpacingM(z);
     const items = [];
     for (const s of data.strassen) {
-      if (!b.contains(s.lbl)) continue;
-      if (s.laengeM / mpp < s.name.length * 6) continue;   // Strasse im Bild zu kurz fuer den Namen
-      const pt = map.latLngToContainerPoint(s.lbl);
-      items.push({ x: pt.x, y: pt.y, prio: -s.laengeM, s });
+      if (hiIds.has(s.id)) continue; // hervorgehobene Strasse hat eigene, rote Namen
+      const ch = chainsOf(s.id); if (!ch.length) continue;
+      for (const pt of H.sampleAlong(ch, sp)) {
+        if (!b.contains([pt.lat, pt.lng])) continue;
+        const xy = map.latLngToContainerPoint([pt.lat, pt.lng]);
+        items.push({ x: xy.x, y: xy.y, w: s.name.length * 9.6 + 8, h: 20, deg: pt.deg, prio: -s.laengeM, s, pt });
+      }
     }
-    for (const it of H.thin(items, 96)) {
-      L.marker(it.s.lbl, { pane: 'hgStreetLbl', interactive: false, keyboard: false,
-        icon: L.divIcon({ className: 'hg-lbl-wrap', html: `<span class="hg-lbl" style="--rot:${it.s.lbl[2]}deg">${it.s.name}</span>`, iconSize: [0, 0] }) }).addTo(labelGroup);
+    for (const it of H.thinBoxes(items, 6)) {
+      L.marker([it.pt.lat, it.pt.lng], { pane: 'hgStreetLbl', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'hg-lbl-wrap', html: `<span class="hg-lbl" style="--rot:${it.pt.deg}deg">${it.s.name}</span>`, iconSize: [0, 0] }) }).addTo(labelGroup);
+    }
+  }
+
+  function housePopup(h) {
+    return el('div', {}, el('b', {}, `${h.str} ${h.n}`), el('br'), gemName(h.gem) + (h.end ? ' · Anfang/Ende' : ''));
+  }
+  function drawHouses() {
+    nrGroup.clearLayers();
+    if (!housesOn() || !houseAt || map.getZoom() < H.HOUSE_ZOOM) return;
+    const b = map.getBounds().pad(0.04);
+    const list = houseAt(b.getSouth(), b.getWest(), b.getNorth(), b.getEast());
+    const items = [];
+    for (const h of list) {
+      const xy = map.latLngToContainerPoint([h.la, h.lo]);
+      const end = !!h.end;
+      items.push({ x: xy.x, y: xy.y, w: String(h.n).length * (end ? 8.2 : 7.4) + (end ? 10 : 4), h: end ? 16 : 13, deg: 0, prio: end ? 0 : 2, house: h });
+    }
+    const kept = H.thinBoxes(items, 3).slice(0, 350);
+    for (const it of kept) {
+      const mk = L.marker([it.house.la, it.house.lo], { pane: 'hgNr', keyboard: false, zIndexOffset: it.house.end ? 200 : 0,
+        icon: L.divIcon({ className: 'hg-nr-wrap', iconSize: [0, 0],
+          html: `<span class="hg-nr${it.house.end ? ' end' : ''}">${it.house.n}</span>` }) });
+      mk.bindPopup(() => housePopup(it.house), { maxWidth: 240 });
+      mk.addTo(nrGroup);
     }
   }
 
@@ -78,7 +114,8 @@ export function initHorgen(ctx) {
     html: `<div class="hbadge" data-c="${c.id}" style="--hb:${c.color};--hbg:${c.bg}"><span>${c.code}</span></div>` });
   function badgePopup(p) {
     const c = H.CAT_BY_ID[p.c];
-    return el('div', {}, el('b', {}, p.n), el('br'), `${c.label} · ${gemName(p.g)}`, p.a ? el('br') : null, p.a || null);
+    const adr = p.a || (houseAt ? (() => { const h = H.nearestHouse(houseAt, p.la, p.lo, 40); return h ? `${h.str} ${h.n}` : ''; })() : '');
+    return el('div', {}, el('b', {}, p.n), el('br'), `${c.label} · ${gemName(p.g)}`, adr ? el('br') : null, adr || null);
   }
   const badgeMarkers = new Map();   // OSM-Objekt -> Marker (bleibt stehen, damit ein offenes Popup beim Verschieben nicht schliesst)
   let openBadge = null;
@@ -113,16 +150,18 @@ export function initHorgen(ctx) {
   function render() {
     const on = normal2d();
     $('#horgen-tools').hidden = !on;
-    if (!on) { for (const g of [streetGroup, labelGroup, badgeGroup]) if (map.hasLayer(g)) map.removeLayer(g); if (!on && ctx.mode === 'normal') hl.clearLayers(); return; }
+    if (!on) { for (const g of [streetGroup, labelGroup, nrGroup, badgeGroup]) if (map.hasLayer(g)) map.removeLayer(g); if (!on && ctx.mode === 'normal') hl.clearLayers(); return; }
     const z = map.getZoom();
     const wantStreets = streetsOn() && z >= H.STREET_ZOOM, wantBadges = z >= H.BADGE_ZOOM && H.CATS.some((c) => catOn(c.id));
+    const wantHouses = housesOn() && z >= H.HOUSE_ZOOM;
     if (wantStreets && !geo) loadGeo().then(() => { drawStreets(); render(); });
     if (wantBadges && !poi) loadPoi().then(render);
+    if ((wantHouses || z >= H.HOUSE_ZOOM - 0.5) && !houses) loadHouses().then(render);
     if (wantStreets && map.hasLayer(streetGroup) === false) map.addLayer(streetGroup);
     if (!wantStreets && map.hasLayer(streetGroup)) map.removeLayer(streetGroup);
-    for (const g of [labelGroup, badgeGroup]) if (!map.hasLayer(g)) map.addLayer(g);
+    for (const g of [labelGroup, nrGroup, badgeGroup]) if (!map.hasLayer(g)) map.addLayer(g);
     if (wantStreets && geo && !streetGroup.getLayers().length) drawStreets();
-    drawLabels(); drawBadges();
+    drawLabels(); drawHouses(); drawBadges();
     ctx.layoutLabels?.();
   }
   map.on('zoomend moveend', render);
@@ -131,19 +170,39 @@ export function initHorgen(ctx) {
   // ---------- Hervorhebung (Strasse aus der Liste, Quiz-Antwort)
   function highlight(ids, { fit = true, labels = true } = {}) {
     hl.clearLayers();
+    hiIds = new Set(ids);
     const all = [];
+    const z = map.getZoom();
+    const items = [];
     for (const id of ids) {
       const s = streetById(id), ch = chainsOf(id); if (!s || !ch.length) continue;
       L.polyline(ch, { pane: 'hgHi', color: '#fff', weight: 14, opacity: 0.85, lineCap: 'round', interactive: false }).addTo(hl);
       L.polyline(ch, { pane: 'hgHi', color: '#e53935', weight: 8, opacity: 0.85, lineCap: 'round', lineJoin: 'round', interactive: false, className: 'hg-hi' }).addTo(hl);
-      if (labels) L.marker(s.lbl, { pane: 'hgHiLbl', interactive: false, keyboard: false,
-        icon: L.divIcon({ className: 'hg-lbl-wrap', html: `<span class="hg-lbl hi" style="--rot:${s.lbl[2]}deg">${s.name}</span>`, iconSize: [0, 0] }) }).addTo(hl);
+      if (labels) {
+        const pts = H.sampleAlong(ch, H.labelSpacingM(Math.max(z, 14)));
+        for (const pt of pts) items.push({ x: 0, y: 0, w: s.name.length * 10 + 8, h: 22, deg: pt.deg, prio: -s.laengeM, s, pt });
+      }
       all.push(...ch.flat());
     }
     if (fit && all.length) map.fitBounds(L.latLngBounds(all), { padding: [50, 50], maxZoom: 16, animate: false });
+    // nach fitBounds Zoom neu, Punkte in Bildschirmkoordinaten, ohne Ueberlappung
+    if (labels && items.length) {
+      const z2 = map.getZoom();
+      const items2 = [];
+      for (const it of items) {
+        const xy = map.latLngToContainerPoint([it.pt.lat, it.pt.lng]);
+        items2.push({ ...it, x: xy.x, y: xy.y, w: it.s.name.length * 10.5 + 8 });
+      }
+      for (const it of H.thinBoxes(items2, 4)) {
+        L.marker([it.pt.lat, it.pt.lng], { pane: 'hgHiLbl', interactive: false, keyboard: false,
+          icon: L.divIcon({ className: 'hg-lbl-wrap', html: `<span class="hg-lbl hi" style="--rot:${it.pt.deg}deg">${it.s.name}</span>`, iconSize: [0, 0] }) }).addTo(hl);
+      }
+      void z2;
+    }
+    drawLabels();
     return all.length > 0;
   }
-  const clearHighlight = () => hl.clearLayers();
+  const clearHighlight = () => { hl.clearLayers(); hiIds = new Set(); drawLabels(); };
 
   // ------------------------------------------------------------ Filter und Legende (auf der Karte)
   function renderFilter() {
@@ -152,15 +211,17 @@ export function initHorgen(ctx) {
       onclick: (e) => { setCat(c.id, !catOn(c.id)); e.currentTarget.setAttribute('aria-pressed', String(catOn(c.id))); render(); } },
     el('span', { class: 'hbadge sample', style: `--hb:${c.color};--hbg:${c.bg}` }, el('span', {}, c.code)), el('span', { class: 'hg-cat-name' }, c.label))));
     $('#hf-streets').checked = streetsOn();
+    if ($('#hf-housenr')) $('#hf-housenr').checked = housesOn();
     $('#hf-ziele').checked = String(ctx.filter.stufe).startsWith('horgen');
   }
   $('#btn-horgen').addEventListener('click', () => {
     const f = $('#horgen-filter'); f.hidden = !f.hidden;
     $('#btn-horgen').setAttribute('aria-pressed', String(!f.hidden));
-    if (!f.hidden) { renderFilter(); loadGeo(); loadPoi(); }
+    if (!f.hidden) { renderFilter(); loadGeo(); loadPoi(); loadHouses(); }
   });
   $('#hf-close').addEventListener('click', () => { $('#horgen-filter').hidden = true; $('#btn-horgen').setAttribute('aria-pressed', 'false'); });
   $('#hf-streets').addEventListener('change', (e) => { store.setSetting('hgStreets', e.target.checked); render(); });
+  $('#hf-housenr')?.addEventListener('change', (e) => { store.setSetting('hgHouses', e.target.checked); if (e.target.checked) loadHouses().then(render); else render(); });
   $('#hf-ziele').addEventListener('change', (e) => { ctx.setFilter(e.target.checked ? 'horgen' : 'alle', false); if (e.target.checked && set) map.fitBounds(L.latLngBounds(set.pool.map((p) => [p.lat, p.lng])), { padding: [40, 40] }); });
   $('#hf-open').addEventListener('click', () => openPanel());
   map.on('click', () => { /* ein Tipp ins Leere schliesst Popups (Leaflet) */ });
@@ -336,9 +397,9 @@ export function initHorgen(ctx) {
   }
 
   return {
-    ready, render, renderPanel: () => data && renderPanel(), openPanel, highlight, clearHighlight, loadGeo, loadPoi,
+    ready, render, renderPanel: () => data && renderPanel(), openPanel, highlight, clearHighlight, loadGeo, loadPoi, loadHouses,
     poolFor: (s) => (set ? H.poolFor(set, s) : []),
-    gemOf: (p) => (set ? set.gemOfPlace[p.id] : null), gemName, isLoaded: () => !!data, data: () => data, poi: () => poi, geo: () => geo,
+    gemOf: (p) => (set ? set.gemOfPlace[p.id] : null), gemName, isLoaded: () => !!data, data: () => data, poi: () => poi, geo: () => geo, houses: () => houses,
     summary: (gem) => (data ? progress.summary(H.learnItems(data, set, gem || null), store.state.progress) : null),
     state: () => ({ run }),
   };

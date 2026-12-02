@@ -8,6 +8,8 @@ Live: <https://ayoub971-prog.github.io/taxi-lernkarte/>
 
 ## Funktionen
 
+> **Stand Version 16:** **Strassennamen und Hausnummern.** Die Namen der wichtigen Strassen stehen ab Zoom 14 öfter und grösser entlang der Linie. Ab Zoom 17 sieht man die Hausnummern (Anfangs- und Endnummer sind hervorgehoben). Im Filter «Horgen» gibt es den Schalter «Hausnummern» (standardmässig an). Daten aus OpenStreetMap (ODbL); nicht jede Nummer ist in OSM erfasst.
+>
 > **Stand Version 15:** **Bezirk Horgen.** Unter «Üben» gibt es «Bezirk Horgen»: Liste je Gemeinde (Wädenswil zuerst), «Wo liegt X?», «In welcher Gemeinde …?», «Zeig mir die Strasse», «Horgen nach Hirzel: über welche Strasse?», mit Lernstand. Auf der Karte zeigt der Knopf «Horgen» (oben links) den Filter: wichtige Strassen als zarte Farblinien (ab Zoom 12, Name entlang der Linie, Antippen zeigt Gemeinde) und runde Abzeichen (H Spital, AH Altersheim, Bahnhof, Hotel, Gemeindehaus, P Polizei, Einkauf, Fähre, Schule) ab Zoom 14, ausgedünnt, mit Namen beim Antippen. Daten aus OpenStreetMap (ODbL), Korrekturen an der Lernliste stehen im Panel. (Version 14 ist für den Grenzen-Fix reserviert.)
 >
 > **Stand Version 13:** **Puzzle-Namen klar lesbar.** Die Namen auf den Teilen (Ablage, beim Ziehen, gelegt) und in der Vorschau sind gross (etwa 20 px), schwarz und fett, mit weissem Schildchen und Umriss. Lange Namen werden umbrochen, kleine Teile behalten die grosse Schrift. Die Karte auf den Teilen ist etwas aufgehellt, die Ablage etwas höher.
@@ -99,7 +101,9 @@ Eigene Orte (nur auf deinem Gerät) legst du in der App mit langem Drücken an �
 
 ## Bezirk-Horgen-Daten neu bauen (selten)
 
-`node tools/build-horgen.mjs` holt Strassen, Abzeichen-Orte und Ziele über Overpass (`overpass.openstreetmap.fr`) und schreibt `data/horgen.json`, `data/horgen-geo.json`, `data/horgen-poi.json`. Von Hand gepflegt wird `tools/horgen-spec.mjs` (Ziele, Strassen, Verbindungen, Korrekturen). Die App selbst fragt nie Overpass. Quelle: © OpenStreetMap-Mitwirkende, ODbL.
+`node tools/build-horgen.mjs`
+
+Hausnummern: `node tools/build-horgen-hausnummern.mjs` schreibt `data/horgen-hausnummern.json` (Overpass, ODbL). Die App selbst fragt nie Overpass. holt Strassen, Abzeichen-Orte und Ziele über Overpass (`overpass.openstreetmap.fr`) und schreibt `data/horgen.json`, `data/horgen-geo.json`, `data/horgen-poi.json`. Von Hand gepflegt wird `tools/horgen-spec.mjs` (Ziele, Strassen, Verbindungen, Korrekturen). Die App selbst fragt nie Overpass. Quelle: © OpenStreetMap-Mitwirkende, ODbL.
 
 ## Fahrverbot-Daten neu bauen (selten)
 

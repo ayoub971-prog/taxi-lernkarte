@@ -1,11 +1,11 @@
 // Ueben und Pruefen: Lernen -> Ueben -> Pruefen (pro Stufe), "Heute ueben" und Stufe 4 (Pruefungsaufgabe
 // mit "Callen": Route Strasse fuer Strasse aufdecken). Fortschritt: progress.js, Fehlerliste: repeat.js.
-import { distanceM, formatDistance, scorePoints, isHit, verdict } from './geo.js?v=15';
-import { shuffle, makeOptions } from './quiz.js?v=15';
-import * as progress from './progress.js?v=15';
-import { recordWrong, recordRight, dueKeys } from './repeat.js?v=15';
-import { prepRoute, streetGroups, slice } from './drive.js?v=15';
-import { $, el, toast, speak } from './ui.js?v=15';
+import { distanceM, formatDistance, scorePoints, isHit, verdict } from './geo.js?v=16';
+import { shuffle, makeOptions } from './quiz.js?v=16';
+import * as progress from './progress.js?v=16';
+import { recordWrong, recordRight, dueKeys } from './repeat.js?v=16';
+import { prepRoute, streetGroups, slice } from './drive.js?v=16';
+import { $, el, toast, speak } from './ui.js?v=16';
 
 export function initQuiz(ctx) {
   const { L, map, store } = ctx;
@@ -118,7 +118,7 @@ export function initQuiz(ctx) {
 
   // ------------------------------------------------------------ Stufe 4: Pruefungsaufgabe + "Callen"
   let pairsPromise = null;
-  const loadPairs = () => (pairsPromise ??= fetch('data/pairs.json?v=15').then((r) => r.json()));
+  const loadPairs = () => (pairsPromise ??= fetch('data/pairs.json?v=16').then((r) => r.json()));
 
   /** Waehlt eine Aufgabe: schwache (faellige) zuerst, sonst zufaellig. Gibt {key, a, b, route} oder null. */
   async function pickPair() {

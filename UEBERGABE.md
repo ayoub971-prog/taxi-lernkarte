@@ -16,7 +16,9 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 8. Nach jeder Änderung **Version erhöhen** (siehe Abschnitt 7), sonst sehen Handy und iPad die neue Version nicht.
 9. Sag ehrlich, was du **nicht** testen konntest (echtes Samsung, echtes iPad).
 
-## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7), weitere Karten + Schweiz (Version 8), kompaktes Handy-Layout (Version 9), Puzzle-Navigation in der Web-App (Version 10), Puzzle als eigene Startbildschirm-App (Version 11), Puzzle-Tab in der unteren Leiste (Version 12), lesbare Puzzle-Namen (Version 13), Bezirk Horgen (Version 15)
+## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7), weitere Karten + Schweiz (Version 8), kompaktes Handy-Layout (Version 9), Puzzle-Navigation in der Web-App (Version 10), Puzzle als eigene Startbildschirm-App (Version 11), Puzzle-Tab in der unteren Leiste (Version 12), lesbare Puzzle-Namen (Version 13), Bezirk Horgen (Version 15), Strassennamen und Hausnummern (Version 16)
+
+* **Strassennamen wiederholt und Hausnummern (ab Version 16):** Die Namen der wichtigen Strassen stehen ab Zoom 14 mehrfach entlang der Linie (Abstand je Zoom etwa 180–240 px, mindestens 280 m), 16 px, schwarz/fett, weisses Halo, ohne Überlappung. Ab Zoom 17 erscheinen die Hausnummern (klein, Anfang und Ende einer Strasse etwas grösser umrandet). Tipp auf eine Nummer oder eine Strasse zeigt die Adresse; Abzeichen bekommen die Adresse aus OSM oder der nächsten Nummer. Filter-Schalter «Hausnummern» (standardmässig an, Einstellung `hgHouses`). Daten: `data/horgen-hausnummern.json` (OSM, ODbL, `node tools/build-horgen-hausnummern.mjs`, nur sichtbarer Ausschnitt wird gezeichnet). OSM hat Lücken: nicht jede Nummer ist erfasst.
 
 * **Bezirk Horgen (ab Version 15):** Lernliste von Ayoub (`/workspace/taxi-input/horgen-liste-ayoub.md`), gegen OSM/Overpass und offizielle Seiten geprüft, korrigiert und in die App eingebaut. **Warum Version 15:** Version 14 ist für den Grenzen-Fix (`fix/puzzle-grenzen`, Worktree `/workspace/taxi-lernkarte-grenzfix`, nicht gemerged, Ayoub: «warte») reserviert; dieser Zweig bleibt unberührt und gut mergebar (Konflikte höchstens bei den `?v=`-Zahlen: danach `node tools/bump-version.mjs 16` und neu testen). Ein Merge ändert `data/regions.json`; die Ziele werden mit den alten Grenzen zugeordnet, an der Grenze kann eine Zuordnung minimal abweichen (Test `horgen.test.mjs` zeigt es; ggf. `node tools/build-horgen.mjs` neu laufen lassen).
   * **Daten (OSM, ODbL, im Repo):** `data/horgen.json` (9 Gemeinden mit Reihenfolge, 55 Ziele mit Status `ok`/`korrigiert`/`ergaenzt`, 35 wichtige Strassen mit Länge, Beschriftungspunkt und Winkel, 11 Verbindungen, Korrekturliste, Quellenangabe), `data/horgen-geo.json` (Linien aller Wege je Strasse und Gemeinde, auf 3 m vereinfacht), `data/horgen-poi.json` (Abzeichen: ca. 28 Altersheime, 15 Hotels, 19 Bahnhöfe, 10 Gemeindehäuser, 10 Polizei, 3 Spitäler, 4 Einkauf, 1 Fähre, 95 Schulen). Geo und POI werden erst beim ersten Bedarf geladen.
@@ -108,7 +110,7 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 | `puzzle.html` / `puzzle.css` | Eigene Puzzle-Seite |
 | `data/regions.json` | Regionsgrenzen Lerngebiet (OSM, ODbL) |
 | `js/horgen.js`, `js/horgenmode.js` | Bezirk Horgen: Logik (rein) und Oberfläche (Panel, Filter, Abzeichen, Strassen, Quiz) |
-| `data/horgen.json`, `data/horgen-geo.json`, `data/horgen-poi.json` | Horgen-Daten (OSM, ODbL): Ziele/Strassen/Verbindungen, Strassenlinien, Abzeichen-POI |
+| `data/horgen.json`, `data/horgen-geo.json`, `data/horgen-poi.json`, `data/horgen-hausnummern.json` | Horgen-Daten (OSM, ODbL): Ziele/Strassen/Verbindungen, Strassenlinien, Abzeichen-POI, Hausnummern |
 | `data/regions-zh.json` u. a. | ZH-Bezirke, ZG-Gemeinden, SG-Wahlkreise, SZ-Bezirke, CH-Kantone |
 | `js/overview.js` | Übersichtskarte und Minikarte |
 | `js/zoomctl.js` | Zoom während der Fahrt (Knöpfe, Pinch, Mausrad, Tasten) |
@@ -116,7 +118,7 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline und Installation |
 | `data/routes-ab.json`, `data/pairs.json`, `data/graph.json`, `data/noentry.json` | Routen A/B, Aufgabenpaare (Stufe 4), Strassennetz |
 | `vendor/leaflet/`, `vendor/maplibre/` | Fremdcode lokal samt Lizenz |
-| `tools/` | `bump-version.mjs`, `fetch-routes.mjs`, `fetch-graph-raw.sh`, `build-graph.mjs`, `fetch-noentry-raw.sh`, `build-noentry.mjs`, `nominatim-lookup.sh`, `build-regions.mjs`, `build-region-maps.mjs`, `build-horgen.mjs` + `horgen-spec.mjs` |
+| `tools/` | `bump-version.mjs`, `fetch-routes.mjs`, `fetch-graph-raw.sh`, `build-graph.mjs`, `fetch-noentry-raw.sh`, `build-noentry.mjs`, `nominatim-lookup.sh`, `build-regions.mjs`, `build-region-maps.mjs`, `build-horgen.mjs` + `horgen-spec.mjs`, `build-horgen-hausnummern.mjs` |
 | `tests/` | siehe Abschnitt 6 |
 | `README.md` | Anleitung für den Benutzer (Deutsch) |
 

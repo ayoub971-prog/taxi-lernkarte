@@ -1,7 +1,7 @@
 // Lernset «Bezirk Horgen»: reine Logik ohne Browser (wird mit "node --test" geprueft).
 // Daten: data/horgen.json (Ziele, Strassen, Verbindungen), data/horgen-geo.json (Strassen-Linien), data/horgen-poi.json (Abzeichen).
 // Quelle aller Daten: © OpenStreetMap-Mitwirkende, ODbL 1.0. Gebaut mit tools/build-horgen.mjs.
-import { shuffle } from './quiz.js?v=15';
+import { shuffle } from './quiz.js?v=16';
 
 /** Kategorien der kleinen runden Abzeichen auf der Karte. prio: kleiner = wichtiger (bleibt bei Gedraenge sichtbar). */
 export const CATS = [
@@ -16,8 +16,8 @@ export const CATS = [
   { id: 'schule', code: 'Sch', label: 'Schule', color: '#8d5a00', bg: '#fbefd6', prio: 9, on: false },
 ];
 export const CAT_BY_ID = Object.fromEntries(CATS.map((c) => [c.id, c]));
-/** Abzeichen erst ab diesem Kartenzoom, Strassen ab STREET_ZOOM, Strassennamen ab LABEL_ZOOM. */
-export const BADGE_ZOOM = 14, STREET_ZOOM = 12, LABEL_ZOOM = 15;
+/** Abzeichen erst ab diesem Kartenzoom, Strassen ab STREET_ZOOM, Strassennamen ab LABEL_ZOOM, Hausnummern ab HOUSE_ZOOM. */
+export const BADGE_ZOOM = 14, STREET_ZOOM = 12, LABEL_ZOOM = 14, HOUSE_ZOOM = 17;
 /** Gedaempfte Pastelltoene (mit Deckkraft 0.5 auf der Karte); benachbarte Strassen bekommen verschiedene Toene. */
 export const PALETTE = ['#d9737a', '#5b8fd0', '#6fae6a', '#d9a441', '#9b7cc4', '#3fa7a0'];
 export const STREET_WEIGHT = 6, STREET_OPACITY = 0.5;
@@ -64,6 +64,118 @@ export function thin(items, minDist, limit = Infinity) {
 }
 /** Mindestabstand der Abzeichen in Pixel je Zoom: weit weg gross (wenige), nah klein (alle). */
 export const badgeSpacing = (zoom) => (zoom >= 17 ? 24 : zoom >= 16 ? 32 : zoom >= 15 ? 40 : 52);
+
+/** Abstand in Metern zwischen zwei Punkten [lat,lng]. */
+export function distM(a, b) {
+  const A = toM(a[0], a[1]), B = toM(b[0], b[1]);
+  return Math.hypot(A[0] - B[0], A[1] - B[1]);
+}
+/** Lesbarer Winkel einer Strecke (Grad, -90..90, Schrift nicht auf dem Kopf). */
+export function headingDeg(a, b) {
+  const dxm = (b[1] - a[1]) * COS, dym = b[0] - a[0];
+  let deg = -Math.atan2(dym, dxm) * 180 / Math.PI;
+  while (deg > 90) deg -= 180;
+  while (deg <= -90) deg += 180;
+  return Math.round(deg);
+}
+/**
+ * Punkte entlang von Ketten im Abstand `spacingM` (Meter).
+ * Der erste Punkt liegt auf der halben Distanz (oder in der Mitte, wenn die Kette kuerzer ist).
+ * Gibt [{lat, lng, deg}] zurueck.
+ */
+export function sampleAlong(chains, spacingM) {
+  const out = [];
+  const sp = Math.max(60, spacingM);
+  for (const line of chains || []) {
+    if (!line || line.length < 2) continue;
+    const lens = [];
+    let total = 0;
+    for (let i = 1; i < line.length; i++) { const d = distM(line[i - 1], line[i]); lens.push(d); total += d; }
+    if (total < 25) continue;
+    const first = total < sp ? total / 2 : Math.min(sp / 2, total / 2);
+    for (let s = first; s <= total + 0.5; s += sp) {
+      const at = Math.min(s, total);
+      let acc = 0;
+      for (let i = 1; i < line.length; i++) {
+        const d = lens[i - 1];
+        if (acc + d >= at || i === line.length - 1) {
+          const t = d ? Math.max(0, Math.min(1, (at - acc) / d)) : 0;
+          const lat = line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t;
+          const lng = line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t;
+          out.push({ lat, lng, deg: headingDeg(line[i - 1], line[i]) });
+          break;
+        }
+        acc += d;
+      }
+    }
+  }
+  return out;
+}
+/** Abstand der Strassennamen in Metern: auf dem Bildschirm etwa 180–240 px, mindestens 280 m. */
+export function labelSpacingM(zoom) {
+  const mpp = 156543.03 * Math.cos(47.25 * Math.PI / 180) / 2 ** zoom;
+  const px = zoom >= 16 ? 180 : zoom >= 15 ? 210 : 240;
+  return Math.max(280, px * mpp);
+}
+/** Achsenparalleler Rahmen eines gedrehten Textes (Bildschirmkoordinaten, Breite/Hoehe in px). */
+export function labelBox(x, y, w, h, deg) {
+  const r = (deg || 0) * Math.PI / 180, c = Math.abs(Math.cos(r)), s = Math.abs(Math.sin(r));
+  const hw = (w * c + h * s) / 2, hh = (w * s + h * c) / 2;
+  return { l: x - hw, r: x + hw, t: y - hh, b: y + hh };
+}
+const boxHit = (a, b, pad = 0) => a.l < b.r + pad && a.r > b.l - pad && a.t < b.b + pad && a.b > b.t - pad;
+/**
+ * Texte ohne Ueberlappung: items = [{x, y, w, h, deg, prio}]. Wichtige zuerst.
+ * Gibt die behaltenen Eintraege zurueck, jeweils mit .box.
+ */
+export function thinBoxes(items, pad = 4) {
+  const keep = [];
+  for (const it of items.slice().sort((a, b) => a.prio - b.prio)) {
+    const box = labelBox(it.x, it.y, it.w, it.h, it.deg);
+    if (keep.every((k) => !boxHit(box, k.box, pad))) keep.push({ ...it, box });
+  }
+  return keep;
+}
+
+// ---------------------------------------------------------------- Hausnummern
+/** Kompakte Datei entpacken: {str, gem, h:[[latE5,lngE5,nr,strIdx,gemIdx,end?],...]}. */
+export function unpackHouses(raw) {
+  if (!raw || !raw.h) return [];
+  return raw.h.map((r) => ({ la: r[0] / 1e5, lo: r[1] / 1e5, n: String(r[2]), str: raw.str[r[3]], gem: raw.gem[r[4]], end: !!r[5] }));
+}
+/**
+ * Einfaches Raster, damit nur der sichtbare Ausschnitt durchsucht wird.
+ * cell in Grad (0.002 ≈ 150–220 m). Gibt eine Funktion (south,west,north,east) => Treffer.
+ */
+export function houseIndex(houses, cell = 0.002) {
+  const idx = new Map();
+  for (const h of houses) {
+    const k = (Math.floor(h.la / cell) * 1e6 + Math.floor(h.lo / cell));
+    const b = idx.get(k); if (b) b.push(h); else idx.set(k, [h]);
+  }
+  return (south, west, north, east) => {
+    const out = [];
+    for (let i = Math.floor(south / cell); i <= Math.floor(north / cell); i++) {
+      for (let j = Math.floor(west / cell); j <= Math.floor(east / cell); j++) {
+        const b = idx.get(i * 1e6 + j); if (b) for (const h of b) if (h.la >= south && h.la <= north && h.lo >= west && h.lo <= east) out.push(h);
+      }
+    }
+    return out;
+  };
+}
+/** Naechste Hausnummer zu einem Punkt, hoechstens maxM Meter entfernt. */
+export function nearestHouse(housesOrQuery, lat, lng, maxM = 40) {
+  const list = typeof housesOrQuery === 'function'
+    ? housesOrQuery(lat - 0.001, lng - 0.0015, lat + 0.001, lng + 0.0015)
+    : housesOrQuery;
+  let best = null, bd = maxM;
+  for (const h of list) {
+    const d = distM([lat, lng], [h.la, h.lo]);
+    if (d < bd) { bd = d; best = h; }
+  }
+  return best;
+}
+export const houseText = (h, gemLabel) => h ? `${h.str} ${h.n}${gemLabel ? ' · ' + gemLabel : ''}` : '';
 
 // ---------------------------------------------------------------- Daten aufbereiten
 /** Ziele als Orte der App: bestehende Orte (ref) werden wiederverwendet, neue bekommen stufe 4. */

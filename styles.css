@@ -487,7 +487,7 @@ a.btn { text-decoration: none; }
 #horgen-tools { position: absolute; top: 10px; left: calc(10px + env(safe-area-inset-left, 0px)); z-index: 500; }
 #app:not([data-mode="normal"]) #horgen-tools, #app[data-gl="3d"] #horgen-tools { display: none; }
 .tool .hg-ico { font-size: 22px; line-height: 1; font-weight: 400; }
-#horgen-filter { position: absolute; top: 64px; left: 0; width: min(318px, calc(100vw - 96px)); max-height: 68vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+#horgen-filter { position: absolute; top: 64px; left: 0; width: min(318px, calc(100vw - 96px)); max-height: calc(100vh - 200px); overflow-y: auto; -webkit-overflow-scrolling: touch;
   background: #fff; border-radius: 14px; padding: 10px 12px 12px; box-shadow: 0 3px 12px #0005; font-size: 15px; }
 #horgen-filter[hidden] { display: none; }
 #horgen-filter .hf-head { display: flex; align-items: center; justify-content: space-between; font-size: 17px; margin-bottom: 4px; }
@@ -508,9 +508,14 @@ a.btn { text-decoration: none; }
 .hbadge.sample { margin: 0; flex: none; display: inline-flex; }
 .hg-lbl-wrap { width: 0 !important; height: 0 !important; overflow: visible; background: none; border: 0; }
 .hg-lbl { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); white-space: nowrap; pointer-events: none;
-  font: 800 14px/1.1 system-ui, sans-serif; color: #1d232a; padding: 0 2px;
-  text-shadow: 0 0 2px #fff, 0 0 4px #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff; }
-.hg-lbl.hi { color: #b71c1c; font-size: 16px; }
+  font: 800 16px/1.1 system-ui, sans-serif; color: #15191e; padding: 0 2px;
+  text-shadow: 0 0 2px #fff, 0 0 4px #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff, 3px 0 1px #fff, -3px 0 1px #fff, 0 3px 1px #fff, 0 -3px 1px #fff; }
+.hg-lbl.hi { color: #b71c1c; font-size: 18px; }
+.hg-nr-wrap { width: 0 !important; height: 0 !important; overflow: visible; background: none; border: 0; }
+.hg-nr { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: auto;
+  font: 700 12px/1 system-ui, sans-serif; color: #15191e; padding: 0 1px;
+  text-shadow: 0 0 2px #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff; }
+.hg-nr.end { font-weight: 800; font-size: 13px; background: #fff; border: 1.5px solid #15191e; border-radius: 4px; padding: 1px 4px; text-shadow: none; }
 #panel-horgen .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 #panel-horgen .panel-head h1 { margin: 0; }
 #hg-back { min-height: 44px; padding: 4px 12px; }
@@ -526,5 +531,5 @@ a.btn { text-decoration: none; }
 .hg-tag.kor { background: #fff0d9; color: #8d5a00; } .hg-tag.neu { background: #e3f0fd; color: #0d47a1; }
 #hg-kor summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 #hg-kor ul { padding-left: 18px; font-size: 14px; } #hg-kor li { margin: 0 0 8px; }
-/* Querformat: Filter rechts neben der Zoom-Leiste, damit + und − frei bleiben */
-@media (max-height: 560px) { #horgen-filter { left: 62px; max-height: calc(100vh - 150px); } }
+/* Querformat / flaches iPad: Filter rechts neben der Zoom-Leiste, damit + und − frei bleiben */
+@media (max-height: 800px) { #horgen-filter { left: 62px; max-height: calc(100vh - 140px); } }

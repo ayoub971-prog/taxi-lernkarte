@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BOX, PLACES } from '../js/places.js?v=15';
-import * as H from '../js/horgen.js?v=15';
+import { BOX, PLACES } from '../js/places.js?v=16';
+import * as H from '../js/horgen.js?v=16';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const J = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -190,4 +190,64 @@ test('Fortschritt: Lernobjekte mit eigenen Schlüsseln, kollidieren nicht mit be
   assert.equal(H.learnItems(data, set, 'horgen').length, data.ziele.filter((z) => z.gem === 'horgen').length + data.strassen.filter((s) => s.gem === 'horgen').length);
   assert.equal(new Set(all.map((i) => i.id)).size, all.length);
   assert.equal(H.KEY.str('a'), 'str:a'); assert.equal(H.KEY.gem('a'), 'gem:a'); assert.equal(H.KEY.con('a'), 'con:a');
+});
+
+
+test('Strassennamen: wiederholt entlang der Linie, Winkel lesbar, Abstand wächst mit Zoom nach unten', () => {
+  const line = [[47.26, 8.59], [47.26, 8.62]]; // ~2.3 km ostwärts
+  const pts = H.sampleAlong([line], 400);
+  assert.ok(pts.length >= 4, 'alle 400 m: ' + pts.length);
+  for (let i = 1; i < pts.length; i++) {
+    const d = H.distM([pts[i - 1].lat, pts[i - 1].lng], [pts[i].lat, pts[i].lng]);
+    assert.ok(d > 350 && d < 450, 'Abstand ' + d);
+  }
+  assert.ok(pts.every((p) => Math.abs(p.deg) <= 20)); // fast waagrecht
+  const short = H.sampleAlong([[[47.25, 8.6], [47.2504, 8.6]]], 400);
+  assert.equal(short.length, 1); // kurze Kette: ein Punkt in der Mitte
+  assert.deepEqual(H.sampleAlong([[]], 400), []);
+  assert.ok(H.labelSpacingM(14) > H.labelSpacingM(16));
+  assert.ok(H.labelSpacingM(14) >= 280 && H.LABEL_ZOOM === 14 && H.HOUSE_ZOOM === 17);
+});
+
+test('Textrahmen ohne Überlappung (thinBoxes)', () => {
+  const items = [
+    { x: 0, y: 0, w: 80, h: 16, deg: 0, prio: 2, id: 'a' },
+    { x: 10, y: 0, w: 80, h: 16, deg: 0, prio: 1, id: 'b' }, // überlappt a, wichtiger
+    { x: 200, y: 0, w: 80, h: 16, deg: 0, prio: 3, id: 'c' },
+  ];
+  const k = H.thinBoxes(items, 4);
+  assert.deepEqual(k.map((i) => i.id).sort(), ['b', 'c']);
+  const box = H.labelBox(0, 0, 100, 20, 90);
+  assert.ok(box.t < -40 && box.b > 40 && box.r - box.l < 25); // hochkant
+});
+
+test('Hausnummern-Datei: Lizenz, 9 Gemeinden, im Gebiet, Anfang/Ende markiert, Asylstrasse 19', () => {
+  const raw = J('data/horgen-hausnummern.json');
+  assert.match(raw.attribution, /OpenStreetMap/); assert.match(raw.attribution, /ODbL/);
+  assert.ok(raw.fetched && raw.str.length > 50 && raw.gem.length === 9);
+  const hs = H.unpackHouses(raw);
+  assert.equal(hs.length, raw.h.length); assert.ok(hs.length >= 4000);
+  const gems = new Set(hs.map((h) => h.gem));
+  for (const g of data.gemeinden) assert.ok(gems.has(g.id), 'keine Nummern in ' + g.id);
+  for (const h of hs) {
+    assert.ok(h.n && h.str && h.la > BOX.south - 0.01 && h.la < BOX.north && h.lo > BOX.west && h.lo < BOX.east + 0.05, h.str + ' ' + h.n);
+  }
+  assert.ok(hs.filter((h) => h.end).length >= 20);
+  assert.ok(hs.some((h) => h.str === 'Asylstrasse' && h.n === '19' && h.gem === 'horgen'));
+  // bekannte Lücken: OSM ist unvollständig; Datei darf nicht leer an einer wichtigen Strasse sein
+  for (const name of ['Seestrasse', 'Zugerstrasse', 'Bahnhofstrasse']) {
+    assert.ok(hs.filter((h) => h.str === name).length >= 20, name);
+  }
+});
+
+test('Hausnummern-Index: nur sichtbarer Ausschnitt, nächste Nummer', () => {
+  const hs = H.unpackHouses(J('data/horgen-hausnummern.json'));
+  const at = H.houseIndex(hs);
+  const see = hs.filter((h) => h.str === 'Asylstrasse' && h.n === '19' && h.gem === 'horgen')[0];
+  const box = at(see.la - 0.001, see.lo - 0.001, see.la + 0.001, see.lo + 0.001);
+  assert.ok(box.length >= 1 && box.length < hs.length / 5);
+  const n = H.nearestHouse(at, see.la, see.lo, 20);
+  assert.ok(n && n.n === '19' && n.str === 'Asylstrasse');
+  assert.equal(H.nearestHouse(at, 47.0, 8.0, 40), null);
+  assert.equal(H.houseText(n, 'Horgen'), 'Asylstrasse 19 · Horgen');
 });
