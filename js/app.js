@@ -1,22 +1,23 @@
 // Taxi-Lernkarte – Hauptprogramm: Karte, Pins, Orte-Liste, eigene Orte, Sicherung, Navigation.
 // Quiz/Pruefung steckt in quizmode.js, der Fahrmodus in drivemode.js. Beide bekommen das Objekt `ctx`.
-import { PLACES, STUFEN, TYP_ICON, filterPlaces, BOX } from './places.js?v=13';
-import { distanceM, formatDistance } from './geo.js?v=13';
-import { createStore, makeBackup, parseBackup } from './store.js?v=13';
-import * as progress from './progress.js?v=13';
-import { $, $$, el, toast, confirmDialog, speak } from './ui.js?v=13';
-import { initQuiz } from './quizmode.js?v=13';
-import { initDrive } from './drivemode.js?v=13';
-import { initGame } from './gamemode.js?v=13';
-import { initOverview } from './overview.js?v=13';
-import { initZoomCtl } from './zoomctl.js?v=13';
-import { initRestrict } from './restrict.js?v=13';
-import { initSat } from './sat.js?v=13';
-import { initNaviUi } from './navi.js?v=13';
-import { initMap3d } from './map3d.js?v=13';
-import { layoutLabels, labelPriority } from './labels.js?v=13';
+import { PLACES, STUFEN, TYP_ICON, filterPlaces, BOX } from './places.js?v=15';
+import { distanceM, formatDistance } from './geo.js?v=15';
+import { createStore, makeBackup, parseBackup } from './store.js?v=15';
+import * as progress from './progress.js?v=15';
+import { $, $$, el, toast, confirmDialog, speak } from './ui.js?v=15';
+import { initQuiz } from './quizmode.js?v=15';
+import { initHorgen } from './horgenmode.js?v=15';
+import { initDrive } from './drivemode.js?v=15';
+import { initGame } from './gamemode.js?v=15';
+import { initOverview } from './overview.js?v=15';
+import { initZoomCtl } from './zoomctl.js?v=15';
+import { initRestrict } from './restrict.js?v=15';
+import { initSat } from './sat.js?v=15';
+import { initNaviUi } from './navi.js?v=15';
+import { initMap3d } from './map3d.js?v=15';
+import { layoutLabels, labelPriority } from './labels.js?v=15';
 
-export const APP_VERSION = '13';
+export const APP_VERSION = '15';
 const L = window.L;
 
 // ---------------------------------------------------------------- Speicher
@@ -48,12 +49,14 @@ const ctx = {
   poolFor(sel) {
     const all = ctx.allPlaces();
     if (sel === 'eigene') return all.filter((p) => p.own);
+    if (String(sel).startsWith('horgen')) return ctx.horgen ? ctx.horgen.poolFor(sel) : [];
     if (sel === '1' || sel === '2' || sel === '3') return all.filter((p) => p.stufe === Number(sel));
     return all;
   },
   setMode(m) { ctx.mode = m; $('#app').dataset.mode = m; applyView(); },
   showView: (v) => showView(v),
-  refresh: () => { renderMarkers(); renderList(); renderBars(); },
+  refresh: () => { renderMarkers(); renderList(); renderBars(); ctx.horgen?.render(); },
+  visiblePlaces: () => visiblePlaces(),
   pinIcon: (p, o) => pinIcon(p, o),
   onMapClick: null,
   setMarkersVisible(on) { if (on) { map.addLayer(markerLayer); renderMarkers(); } else { map.removeLayer(markerLayer); gl.clearPlaces(); } },
@@ -152,7 +155,7 @@ function popupNode(p) {
   const m = progress.mastery(store.state.progress, p.id);
   const mtxt = { rot: 'noch schwach', gelb: 'unterwegs', gruen: 'sicher' }[m];
   const n = el('div', {}, el('b', {}, p.name), el('br'),
-    p.own ? null : el('span', {}, `${TYP_ICON[p.type] || '📍'} ${p.type} · Stufe ${p.stufe}`), p.own ? null : el('br'),
+    p.own ? null : el('span', {}, `${TYP_ICON[p.type] || '📍'} ${p.type} · ${p.horgen ? 'Bezirk Horgen' : 'Stufe ' + p.stufe}`), p.own ? null : el('br'),
     p.address && !p.own ? el('span', {}, p.address) : null, p.address && !p.own ? el('br') : null,
     p.note ? el('span', {}, p.note) : null, p.note ? el('br') : null,
     el('small', {}, p.own ? 'Eigener Ort' : `Lernstand: ${mtxt}`));
@@ -179,6 +182,7 @@ function closePopups() { map.closePopup(); gl.closePopups(); }
 
 /** Beschriftungen der gerade sichtbaren Karte neu platzieren (siehe labels.js). */
 function layoutActive() { if (ctx.mode === 'normal') layoutLabels(gl.active ? gl.container : $('#map')); }
+ctx.layoutLabels = layoutActive;
 map.on('zoomend moveend', layoutActive);
 gl.onMove(layoutActive);
 
@@ -205,7 +209,7 @@ $('#btn-labels').addEventListener('click', () => { store.setSetting('labels', !(
 
 // ---------------------------------------------------------------- Routen A / B (Lernskizze)
 let routesPromise = null;
-function loadRoutesAB() { return routesPromise ??= fetch('data/routes-ab.json?v=13').then((r) => r.json()); }
+function loadRoutesAB() { return routesPromise ??= fetch('data/routes-ab.json?v=15').then((r) => r.json()); }
 const routeLayers = {};
 const ROUTE_STYLE = {
   A: { color: '#1565c0', weight: 5, title: 'Variante A – Autobahn A3' },
@@ -316,7 +320,7 @@ map.on('click', (e) => { if (Date.now() > suppressUntil && ctx.onMapClick) ctx.o
 
 // ---------------------------------------------------------------- Orte-Liste, Filter, Fortschritt
 function syncChips() {
-  $$('#chips .chip[data-f]').forEach((c) => c.classList.toggle('on', c.dataset.f === ctx.filter.stufe));
+  $$('#chips .chip[data-f]').forEach((c) => c.classList.toggle('on', c.dataset.f === ctx.filter.stufe || (c.dataset.f === 'horgen' && String(ctx.filter.stufe).startsWith('horgen'))));
   $('#chips .chip.weak').setAttribute('aria-pressed', String(ctx.filter.weak));
 }
 $('#chips').addEventListener('click', (e) => {
@@ -330,7 +334,8 @@ function renderList() {
   const ul = $('#place-list'); ul.replaceChildren();
   for (const p of list) {
     const m = p.own ? 'own' : progress.mastery(store.state.progress, p.id);
-    const sub = p.own ? 'Eigener Ort' : `Stufe ${p.stufe} · ${p.type}`;
+    const gname = ctx.horgen?.gemOf(p) ? ctx.horgen.gemName(ctx.horgen.gemOf(p)) : null;
+    const sub = p.own ? 'Eigener Ort' : String(ctx.filter.stufe).startsWith('horgen') && gname ? `${gname} · ${p.type}` : `${p.horgen ? 'Bezirk Horgen' : 'Stufe ' + p.stufe} · ${p.type}`;
     const li = el('li', {}, el('button', { class: 'item', type: 'button', onclick: () => flyToPlace(p) },
       el('span', { class: `dot ${m}` }), el('span', {}, el('span', { class: 'name' }, p.name), el('span', { class: 'sub' }, sub))));
     if (p.own) { li.firstChild.append(el('span', { class: 'edit', role: 'button', 'aria-label': 'Bearbeiten', onclick: (e) => { e.stopPropagation(); openPlaceDialog({ place: p }); } }, '✏️')); }
@@ -342,6 +347,7 @@ function renderList() {
 function renderBars() {
   const box = $('#progress-bars'); box.replaceChildren();
   const rows = [['Stufe 1', ctx.poolFor('1')], ['Stufe 2', ctx.poolFor('2')], ['Stufe 3', ctx.poolFor('3')]];
+  if (ctx.horgen?.isLoaded()) rows.push(['Bezirk Horgen', ctx.poolFor('horgen')]);
   if (store.state.places.length) rows.push(['Eigene', ctx.poolFor('eigene')]);
   for (const [lab, pool] of rows) {
     const s = progress.summary(pool, store.state.progress);
@@ -357,7 +363,7 @@ function renderBars() {
 }
 
 // ---------------------------------------------------------------- Navigation
-const PANELS = { orte: '#panel-orte', quiz: '#panel-quiz', fahren: '#panel-fahren', mehr: '#panel-mehr' };
+const PANELS = { orte: '#panel-orte', quiz: '#panel-quiz', horgen: '#panel-horgen', fahren: '#panel-fahren', mehr: '#panel-mehr' };
 function showView(v) {
   if (v !== 'karte') { ctx.quiz?.stop(); }
   if (v !== 'karte' && v !== 'fahren') { ctx.drive?.stop(); }
@@ -366,6 +372,7 @@ function showView(v) {
   for (const [k, sel] of Object.entries(PANELS)) $(sel).hidden = k !== v;
   if (v === 'orte') { renderList(); renderBars(); }
   if (v === 'quiz') { renderBars(); renderQuizStats(); }
+  if (v === 'horgen') ctx.horgen?.renderPanel();
   if (v === 'karte') setTimeout(() => { map.invalidateSize({ animate: false }); gl.map()?.resize(); layoutActive(); }, 0);
 }
 $$('#nav .nav-btn[data-view]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.view)));
@@ -375,6 +382,7 @@ function renderQuizStats() {
   if (s.ueben_wo) parts.push(`Wo ist …?: Bestwert ${s.ueben_wo.best} %`);
   if (s.ueben_name) parts.push(`Welcher Ort?: Bestwert ${s.ueben_name.best} %`);
   if (s.pruefen) parts.push(`Prüfen: Bestwert ${s.pruefen.best} %`);
+  for (const [k, lab] of [['horgen_gem', 'Horgen Gemeinde'], ['horgen_str', 'Horgen Strasse zeigen'], ['horgen_con', 'Horgen Verbindung']]) if (s[k]) parts.push(`${lab}: Bestwert ${s[k].best} %`);
   $('#quiz-stats').textContent = parts.join(' · ');
 }
 ctx.renderQuizStats = renderQuizStats;
@@ -416,6 +424,7 @@ const updateOnline = () => { $('#offline').hidden = navigator.onLine; };
 addEventListener('online', updateOnline); addEventListener('offline', updateOnline); updateOnline();
 
 ctx.quiz = initQuiz(ctx);
+ctx.horgen = initHorgen(ctx);
 ctx.overview = initOverview(ctx);
 ctx.zoomctl = initZoomCtl(ctx);
 ctx.restrict = initRestrict(ctx);

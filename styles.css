@@ -24,7 +24,7 @@ a { color: var(--blue); }
 .nav-btn .ico { font-size: 22px; line-height: 1; }
 a.nav-btn { color: var(--muted); }
 #app[data-view="karte"] .nav-btn[data-view="karte"], #app[data-view="orte"] .nav-btn[data-view="orte"],
-#app[data-view="quiz"] .nav-btn[data-view="quiz"], #app[data-view="fahren"] .nav-btn[data-view="fahren"],
+#app[data-view="quiz"] .nav-btn[data-view="quiz"], #app[data-view="horgen"] .nav-btn[data-view="quiz"], #app[data-view="fahren"] .nav-btn[data-view="fahren"],
 #app[data-view="mehr"] .nav-btn[data-view="mehr"] { color: var(--red); font-weight: 700; box-shadow: inset 0 3px 0 var(--red); }
 
 /* ---------- Schalter auf der Karte ---------- */
@@ -482,3 +482,49 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 
 /* Version 12: Puzzle-Tab in der unteren Leiste (#nav #btn-puzzle), nicht mehr in #map-tools. */
 a.btn { text-decoration: none; }
+
+/* ---------- Version 15: Lernset «Bezirk Horgen» (Abzeichen, hervorgehobene Strassen, Panel) ---------- */
+#horgen-tools { position: absolute; top: 10px; left: calc(10px + env(safe-area-inset-left, 0px)); z-index: 500; }
+#app:not([data-mode="normal"]) #horgen-tools, #app[data-gl="3d"] #horgen-tools { display: none; }
+.tool .hg-ico { font-size: 22px; line-height: 1; font-weight: 400; }
+#horgen-filter { position: absolute; top: 64px; left: 0; width: min(318px, calc(100vw - 96px)); max-height: 68vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  background: #fff; border-radius: 14px; padding: 10px 12px 12px; box-shadow: 0 3px 12px #0005; font-size: 15px; }
+#horgen-filter[hidden] { display: none; }
+#horgen-filter .hf-head { display: flex; align-items: center; justify-content: space-between; font-size: 17px; margin-bottom: 4px; }
+#horgen-filter .hf-x { min-width: 44px; min-height: 44px; border: 0; background: none; font-size: 20px; }
+#horgen-filter .check { min-height: 44px; display: flex; align-items: center; gap: 8px; }
+#horgen-filter .check input { width: 22px; height: 22px; flex: none; }
+#horgen-filter .hf-sub { font-weight: 700; margin: 6px 0 4px; }
+#horgen-filter small { font-weight: 400; color: var(--muted); }
+#horgen-filter .btn { width: 100%; margin-top: 8px; }
+.hg-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hg-cat { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border-radius: 12px; border: 2px solid #b9c1c8; background: #fff; font-size: 15px; text-align: left; }
+.hg-cat[aria-pressed="true"] { border-color: #1565c0; background: #eef5fd; font-weight: 700; }
+.hg-cat[aria-pressed="false"] { opacity: .55; }
+.hbadge { box-sizing: border-box; width: 26px; height: 26px; margin: 5px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--hbg, #eee); color: var(--hb, #333); border: 2px solid var(--hb, #333); box-shadow: 0 1px 3px #0006; font: 800 12px/1 system-ui, sans-serif; letter-spacing: -.3px; }
+.hbadge span { font-size: 12px; line-height: 1; }
+.hbadge[data-c="bahnhof"] span, .hbadge[data-c="hotel"] span, .hbadge[data-c="gemeindehaus"] span, .hbadge[data-c="einkauf"] span, .hbadge[data-c="faehre"] span { font-size: 13px; letter-spacing: 0; }
+.hbadge.sample { margin: 0; flex: none; display: inline-flex; }
+.hg-lbl-wrap { width: 0 !important; height: 0 !important; overflow: visible; background: none; border: 0; }
+.hg-lbl { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); white-space: nowrap; pointer-events: none;
+  font: 800 14px/1.1 system-ui, sans-serif; color: #1d232a; padding: 0 2px;
+  text-shadow: 0 0 2px #fff, 0 0 4px #fff, 1px 0 0 #fff, -1px 0 0 #fff, 0 1px 0 #fff, 0 -1px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 2px 0 #fff, 0 -2px 0 #fff; }
+.hg-lbl.hi { color: #b71c1c; font-size: 16px; }
+#panel-horgen .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#panel-horgen .panel-head h1 { margin: 0; }
+#hg-back { min-height: 44px; padding: 4px 12px; }
+.hg-sum { margin: 6px 0 10px; }
+#panel-horgen .btn.big { margin-top: 8px; }
+.hg-gem { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px 10px; margin: 0 0 10px; }
+.hg-gem summary { min-height: 56px; display: flex; flex-direction: column; justify-content: center; font-size: 17px; cursor: pointer; }
+.hg-gem summary .hg-sub { font-size: 13px; color: var(--muted); font-weight: 400; }
+.hg-gem h3 { margin: 12px 0 6px; font-size: 15px; color: var(--muted); }
+.hg-gem .btn { width: 100%; margin: 4px 0 2px; }
+.list .item.static { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 12px; text-align: left; border-radius: 12px; border: 1px solid var(--line); background: #fff; box-sizing: border-box; }
+.hg-tag { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 700; }
+.hg-tag.kor { background: #fff0d9; color: #8d5a00; } .hg-tag.neu { background: #e3f0fd; color: #0d47a1; }
+#hg-kor summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+#hg-kor ul { padding-left: 18px; font-size: 14px; } #hg-kor li { margin: 0 0 8px; }
+/* Querformat: Filter rechts neben der Zoom-Leiste, damit + und − frei bleiben */
+@media (max-height: 560px) { #horgen-filter { left: 62px; max-height: calc(100vh - 150px); } }

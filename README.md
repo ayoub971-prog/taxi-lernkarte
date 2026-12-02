@@ -8,6 +8,8 @@ Live: <https://ayoub971-prog.github.io/taxi-lernkarte/>
 
 ## Funktionen
 
+> **Stand Version 15:** **Bezirk Horgen.** Unter «Üben» gibt es «Bezirk Horgen»: Liste je Gemeinde (Wädenswil zuerst), «Wo liegt X?», «In welcher Gemeinde …?», «Zeig mir die Strasse», «Horgen nach Hirzel: über welche Strasse?», mit Lernstand. Auf der Karte zeigt der Knopf «Horgen» (oben links) den Filter: wichtige Strassen als zarte Farblinien (ab Zoom 12, Name entlang der Linie, Antippen zeigt Gemeinde) und runde Abzeichen (H Spital, AH Altersheim, Bahnhof, Hotel, Gemeindehaus, P Polizei, Einkauf, Fähre, Schule) ab Zoom 14, ausgedünnt, mit Namen beim Antippen. Daten aus OpenStreetMap (ODbL), Korrekturen an der Lernliste stehen im Panel. (Version 14 ist für den Grenzen-Fix reserviert.)
+>
 > **Stand Version 13:** **Puzzle-Namen klar lesbar.** Die Namen auf den Teilen (Ablage, beim Ziehen, gelegt) und in der Vorschau sind gross (etwa 20 px), schwarz und fett, mit weissem Schildchen und Umriss. Lange Namen werden umbrochen, kleine Teile behalten die grosse Schrift. Die Karte auf den Teilen ist etwas aufgehellt, die Ablage etwas höher.
 >
 > **Version 12:** **Puzzle in der unteren Leiste.** Der Knopf 🧩 «Puzzle» sitzt unten in der Navigationsleiste neben Karte, Orte, Üben, Fahren und Mehr. Ein Tipp öffnet die Puzzle-Seite. In der rechten Kartenspalte ist er nicht mehr. Die Leiste bleibt auf dem Handy lesbar, die Zoom-Knöpfe bleiben frei.
@@ -95,6 +97,10 @@ Live: <https://ayoub971-prog.github.io/taxi-lernkarte/>
 
 Eigene Orte (nur auf deinem Gerät) legst du in der App mit langem Drücken an – dafür ist kein Code nötig.
 
+## Bezirk-Horgen-Daten neu bauen (selten)
+
+`node tools/build-horgen.mjs` holt Strassen, Abzeichen-Orte und Ziele über Overpass (`overpass.openstreetmap.fr`) und schreibt `data/horgen.json`, `data/horgen-geo.json`, `data/horgen-poi.json`. Von Hand gepflegt wird `tools/horgen-spec.mjs` (Ziele, Strassen, Verbindungen, Korrekturen). Die App selbst fragt nie Overpass. Quelle: © OpenStreetMap-Mitwirkende, ODbL.
+
 ## Fahrverbot-Daten neu bauen (selten)
 
 `bash tools/fetch-noentry-raw.sh /pfad/osm-noentry` (6 Abfragen an Overpass mit 20 s Pause, nicht kürzen), dann `node tools/build-noentry.mjs /pfad/osm-noentry /pfad/osm-raw` → `data/noentry.json`. Danach Version erhöhen.
@@ -152,7 +158,8 @@ npm test          # Node-Tests: Orte (Rechteck, Dubletten), Distanz/Quiz, Lernst
 npm run smoke     # echter Chrome (headless): 2D-Test und Spiel-Test in 2D (Touch, Übersicht, iPad-Grössen, Bildrate); Screenshots in /workspace/taxi-shots und /workspace/taxi-shots/v2
 node tests/browser-view.mjs   # Fahrersicht (braucht Internet): Bearing = Heading, Pitch, Umschalter, Fallback, Zoom, Übersicht, Layouts, Bildrate
 node tests/browser-3d.mjs   # nur für die alte 3D-Ansicht mit Gebäuden (braucht Internet, öffnet die App mit ?3d=1)
-node tests/browser-map-layout.mjs  # Puzzle-Knopf und Zoom ohne Ueberlappung (braucht Internet fuer OSM-Kacheln)
+node tests/browser-map-layout.mjs  # Puzzle-Knopf, Horgen-Knopf/Filter und Zoom ohne Ueberlappung (braucht Internet fuer OSM-Kacheln)
+node tests/browser-horgen.mjs  # Bezirk Horgen: Panel, Filter, Abzeichen, Strassen, Quiz, Lernstand (braucht Internet fuer OSM-Kacheln)
 node tests/browser-puzzle.mjs  # Regionen-Puzzle: Karte, Mischen, Einrasten, Fertig (braucht Internet fuer OSM-Kacheln)
 node tests/browser-navi.mjs  # Navi-Look: Banner, Neuberechnung, Layout ohne Überdeckung (5 Grössen), Satellit 2D + Fahrersicht, Zentrieren (Fahrersicht/Satellit brauchen Internet)
 node tests/browser-ban.mjs   # Fahrverbot: Panel-Reihenfolge, «Selber steuern», Sperre (Text, Vibration, Punktabzug), Markierung in 2D und Fahrersicht (Fahrersicht braucht Internet)

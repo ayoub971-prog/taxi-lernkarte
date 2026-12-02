@@ -3,7 +3,7 @@
 // (rechts, links, oben, unten). Findet sich kein freier Platz, bleibt nur der Pin sichtbar,
 // bis man naeher heranzoomt. Wichtigere Orte (Amt, Bahnhof, Spital …) werden zuerst platziert.
 // Die Funktion arbeitet nur mit DOM-Rechtecken und gilt darum fuer Leaflet UND MapLibre.
-import { TYPEN } from './places.js?v=13';
+import { TYPEN } from './places.js?v=15';
 
 /** Je kleiner, desto frueher platziert (und desto eher sichtbar, wenn es eng wird). */
 export function labelPriority(p) {
@@ -39,6 +39,7 @@ export function layoutLabels(container) {
     const r = it.pin.getBoundingClientRect();
     return { it, L: r.left, T: r.top, box: { left: r.left + 5, top: r.top + 4, right: r.left + 39, bottom: r.top + 44 } };
   });
+  const badges = [...container.querySelectorAll('.hbadge')].map((b) => b.getBoundingClientRect());   // Horgen-Abzeichen sind Hindernisse
   const placed = [];
   let shown = 0;
   for (const d of [...dots].sort((a, b) => a.it.prio - b.it.prio)) {
@@ -51,7 +52,7 @@ export function layoutLabels(container) {
         const r = slotRect(slot, d.L, d.T, w, h);
         const inside = r.left >= cr.left + 2 && r.right <= cr.right - 2 && r.top >= cr.top + 2 && r.bottom <= cr.bottom - 2;
         if (!inside) continue;
-        if (placed.some((p) => hit(r, p)) || dots.some((o) => o !== d && hit(r, o.box))) continue;
+        if (placed.some((p) => hit(r, p)) || dots.some((o) => o !== d && hit(r, o.box)) || badges.some((b) => hit(r, b))) continue;
         lab.classList.add(slot); placed.push(r); ok = true; shown += 1; break;
       }
     }

@@ -16,7 +16,16 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 8. Nach jeder Änderung **Version erhöhen** (siehe Abschnitt 7), sonst sehen Handy und iPad die neue Version nicht.
 9. Sag ehrlich, was du **nicht** testen konntest (echtes Samsung, echtes iPad).
 
-## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7), weitere Karten + Schweiz (Version 8), kompaktes Handy-Layout (Version 9), Puzzle-Navigation in der Web-App (Version 10), Puzzle als eigene Startbildschirm-App (Version 11), Puzzle-Tab in der unteren Leiste (Version 12), lesbare Puzzle-Namen (Version 13)
+## 1b. Stand: Fahrersicht an, 3D-Gebäude AUS, Fahrverbot-Markierung (Version 5), Navi-Look + Satellit (Version 6), Regionen-Puzzle (Version 7), weitere Karten + Schweiz (Version 8), kompaktes Handy-Layout (Version 9), Puzzle-Navigation in der Web-App (Version 10), Puzzle als eigene Startbildschirm-App (Version 11), Puzzle-Tab in der unteren Leiste (Version 12), lesbare Puzzle-Namen (Version 13), Bezirk Horgen (Version 15)
+
+* **Bezirk Horgen (ab Version 15):** Lernliste von Ayoub (`/workspace/taxi-input/horgen-liste-ayoub.md`), gegen OSM/Overpass und offizielle Seiten geprüft, korrigiert und in die App eingebaut. **Warum Version 15:** Version 14 ist für den Grenzen-Fix (`fix/puzzle-grenzen`, Worktree `/workspace/taxi-lernkarte-grenzfix`, nicht gemerged, Ayoub: «warte») reserviert; dieser Zweig bleibt unberührt und gut mergebar (Konflikte höchstens bei den `?v=`-Zahlen: danach `node tools/bump-version.mjs 16` und neu testen). Ein Merge ändert `data/regions.json`; die Ziele werden mit den alten Grenzen zugeordnet, an der Grenze kann eine Zuordnung minimal abweichen (Test `horgen.test.mjs` zeigt es; ggf. `node tools/build-horgen.mjs` neu laufen lassen).
+  * **Daten (OSM, ODbL, im Repo):** `data/horgen.json` (9 Gemeinden mit Reihenfolge, 55 Ziele mit Status `ok`/`korrigiert`/`ergaenzt`, 35 wichtige Strassen mit Länge, Beschriftungspunkt und Winkel, 11 Verbindungen, Korrekturliste, Quellenangabe), `data/horgen-geo.json` (Linien aller Wege je Strasse und Gemeinde, auf 3 m vereinfacht), `data/horgen-poi.json` (Abzeichen: ca. 28 Altersheime, 15 Hotels, 19 Bahnhöfe, 10 Gemeindehäuser, 10 Polizei, 3 Spitäler, 4 Einkauf, 1 Fähre, 95 Schulen). Geo und POI werden erst beim ersten Bedarf geladen.
+  * **Neu bauen:** `node tools/build-horgen.mjs` (Overpass `overpass.openstreetmap.fr`, Zwischenspeicher `HORGEN_CACHE`, Standard `/tmp/horgen-cache`; `--discover` listet Strassennamen je Gemeinde). Von Hand gepflegt wird nur `tools/horgen-spec.mjs` (Gemeinden, Ziele, Strassen, Verbindungen, Korrekturen, `poiAus` = falsche OSM-Treffer). Die App fragt nie Overpass.
+  * **Code:** `js/horgen.js` (reine Logik: Kategorien, Ausdünnen, Abstände, Auswahl, Fragen), `js/horgenmode.js` (Oberfläche: Panel «Bezirk Horgen» unter Üben, Knopf `#btn-horgen` oben links mit Filter/Legende, Strassen, Abzeichen, Quiz). Einbau in `app.js` über `ctx.horgen`; vorhandene Quiz-/Lernstand-Technik wird wiederverwendet (`quizmode.js` bekam `stopHooks`, `ui`, `onStop` und den Ablenker-Pool).
+  * **Karte:** Abzeichen (runde Plaketten H, AH, Bahnhof, Hotel, Gemeindehaus, P, Einkauf, Fähre, Sch) ab Zoom 14, nach Dichte ausgedünnt (Mindestabstand nach Zoom, keine Überlappung, weichen Pins und Pin-Namen aus), Antippen zeigt Namen und Gemeinde, Kategorien im Filter ein/aus (Schule standardmässig aus). Wichtige Strassen ab Zoom 12 als pastellige Linien (6 Farben, 6 px, Deckkraft 0.5, Nachbarn abwechselnd), Name entlang der Linie ab Zoom 15, Antippen zeigt Name, Gemeinde, Länge; je Gemeinde zusammengefasst (gleiche «Seestrasse» in mehreren Gemeinden bleibt getrennt). Eigene Leaflet-Panes `hgStreets`, `hgHi`, Abzeichen-Gruppe diff-basiert (offene Popups bleiben).
+  * **Üben:** «Wo liegt X?» und «Welcher Ort ist das?» (Ziele der Gemeinde oder des Bezirks), «In welcher Gemeinde …?» (nur eindeutige Strassen und Ziele, deren Name die Gemeinde nicht verrät), «Zeig mir die Y-Strasse» (Tipp auf die Karte, Strasse wird rot markiert), «Horgen nach Hirzel: über welche Strasse?» (4 Antworten, mehrere richtige Namen möglich, Strasse wird markiert). Lernstand im bestehenden localStorage-Objekt (`taxi-lernkarte-v1`) mit Schlüsseln `<ortid>`, `str:<id>`, `gem:<id>`, `con:<id>`; Einstellungen `hgStreets` (Strassen an/aus) und `hgCats` (Kategorien). Bestwerte `horgen_gem`, `horgen_str`, `horgen_con` unter «Mehr».
+  * **Tests:** `tests/horgen.test.mjs` (15 Node-Tests: Daten, Korrekturen, Geometrie, POI, Logik), `tests/browser-horgen.mjs` (22 Schritte, 412×915 und Querformat, Screenshots nach `/workspace/taxi-shots/horgen/`), `tests/browser-map-layout.mjs` prüft zusätzlich, dass Horgen-Knopf und Filter nichts überdecken.
+  * **Korrekturen an Ayoubs Liste** stehen in der App (Panel → «Korrekturen an der Liste») und in `data/horgen.json` (`korrekturen`): kein Spital Thalwil, kein Spital Wädenswil (seit 2005 zu), See-Spital Kilchberg als Spital zu (Sanatorium Kilchberg bleibt), Bahnhof «Langnau-Gattikon» liegt in Langnau, Burghalden in Richterswil, Hirzelstrasse in Wädenswil, Seeblickstrasse nur in Horgen, keine Bergstrasse in Wädenswil, keine Bahnhofstrasse in Adliswil, «Zentrum Oberdorf» nur als Parking, keine Reidbachhalle, Seebahnhöfe heissen nur «Horgen»/«Oberrieden», Sihlwald in Horgen. Bestätigt: See-Spital Horgen Asylstrasse 19, Gemeindehaus Horgen Bahnhofstrasse 10.
 
 * **Lesbare Puzzle-Namen (ab Version 13):** Namen in Vorschau (`.pz-map-label`), Ablage, beim Ziehen und auf gelegten Teilen (`.pz-piece .nm`) sowie Slot-Namen: 20 px, schwarz, fett, weisses Schildchen und Halo. Schrift bleibt per `scale(1 / --pz-s)` bildschirmgross, auch wenn das Teil oder das Brett skaliert ist. Lange Namen umbrechen, dürfen über den Rand stehen. Kartenteil etwas entsättigt und aufgehellt. Ablage im Hochformat 112 px, Teile etwas grösser. Tests: `tests/browser-puzzle-labels.mjs` (412×915, alle sechs Karten).
 * **Puzzle-Tab in der Leiste (ab Version 12):** `#btn-puzzle` ist ein gleichwertiger Tab in `#nav` (`<a class="nav-btn" href="puzzle.html">`, zwischen Üben und Fahren), nicht mehr in `#map-tools`. `showView` bindet nur `.nav-btn[data-view]`. Leiste mit sechs Tabs: auf 412×915 mind. 48 px hoch, ohne horizontalen Überlauf; im Querformat `--nav-h: 48px`. Tests: `tests/browser-map-layout.mjs` (Leiste, Zoom frei, iPad). Unter Üben und Mehr bleiben die Listen-Links.
@@ -98,6 +107,8 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 | `js/puzzle-logic.js` / `js/puzzle.js` | Regionen-Puzzle (Logik / Seite) |
 | `puzzle.html` / `puzzle.css` | Eigene Puzzle-Seite |
 | `data/regions.json` | Regionsgrenzen Lerngebiet (OSM, ODbL) |
+| `js/horgen.js`, `js/horgenmode.js` | Bezirk Horgen: Logik (rein) und Oberfläche (Panel, Filter, Abzeichen, Strassen, Quiz) |
+| `data/horgen.json`, `data/horgen-geo.json`, `data/horgen-poi.json` | Horgen-Daten (OSM, ODbL): Ziele/Strassen/Verbindungen, Strassenlinien, Abzeichen-POI |
 | `data/regions-zh.json` u. a. | ZH-Bezirke, ZG-Gemeinden, SG-Wahlkreise, SZ-Bezirke, CH-Kantone |
 | `js/overview.js` | Übersichtskarte und Minikarte |
 | `js/zoomctl.js` | Zoom während der Fahrt (Knöpfe, Pinch, Mausrad, Tasten) |
@@ -105,7 +116,7 @@ Du bist Entwickler:in für eine kleine, **kostenlose** Web-App. Halte dich an di
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline und Installation |
 | `data/routes-ab.json`, `data/pairs.json`, `data/graph.json`, `data/noentry.json` | Routen A/B, Aufgabenpaare (Stufe 4), Strassennetz |
 | `vendor/leaflet/`, `vendor/maplibre/` | Fremdcode lokal samt Lizenz |
-| `tools/` | `bump-version.mjs`, `fetch-routes.mjs`, `fetch-graph-raw.sh`, `build-graph.mjs`, `fetch-noentry-raw.sh`, `build-noentry.mjs`, `nominatim-lookup.sh`, `build-regions.mjs`, `build-region-maps.mjs` |
+| `tools/` | `bump-version.mjs`, `fetch-routes.mjs`, `fetch-graph-raw.sh`, `build-graph.mjs`, `fetch-noentry-raw.sh`, `build-noentry.mjs`, `nominatim-lookup.sh`, `build-regions.mjs`, `build-region-maps.mjs`, `build-horgen.mjs` + `horgen-spec.mjs` |
 | `tests/` | siehe Abschnitt 6 |
 | `README.md` | Anleitung für den Benutzer (Deutsch) |
 
@@ -129,10 +140,11 @@ Die App selber ruft im Betrieb **nur** `tile.openstreetmap.org`, `tiles.openfree
 ## 6. Tests ausführen
 
 ```bash
-npm test                              # Node-Tests (55): Orte, Quiz, Lernstand, Routen, Service Worker, Spiel-Kern (Graph, Dijkstra, Physik, Autopilot, Missionen)
+npm test                              # Node-Tests (72, inkl. 15 für Horgen): Orte, Quiz, Lernstand, Routen, Service Worker, Spiel-Kern (Graph, Dijkstra, Physik, Autopilot, Missionen)
 node tests/browser-smoke.mjs          # echter Chrome headless, 2D, Handyformat, Screenshots nach /workspace/taxi-shots
 node tests/browser-2d.mjs             # Auslieferung ohne 3D: Namen, Spielmodus 2D (Touch, Mehrfinger), Zoom während der Fahrt, Übersicht, Minikarte, iPad-/Handy-Layouts, Bildrate (12 Schritte)
-node tests/browser-map-layout.mjs   # Puzzle-Knopf und Zoom ohne Ueberlappung, Zoom klickbar
+node tests/browser-map-layout.mjs   # Puzzle-Knopf, Horgen-Knopf/Filter und Zoom ohne Ueberlappung, Zoom klickbar
+node tests/browser-horgen.mjs         # Bezirk Horgen: Panel, Liste, Filter/Legende, Abzeichen, Strassen, fünf Quizarten, Lernstand, Querformat (22 Schritte)
 node tests/browser-puzzle.mjs        # Regionen-Puzzle: Karte, Mischen, Einrasten, Fertig (OSM-Kacheln, Internet)
 node tests/browser-navi.mjs          # Navi-Look: Banner, Neuberechnung, Layout ohne Überdeckung (5 Grössen), Satellit 2D + Fahrersicht, Zentrieren (braucht Internet für Fahrersicht/Satellit)
 node tests/browser-ban.mjs           # Fahrverbot: Panel, «Selber steuern», Sperre, Markierung 2D und Fahrersicht (Fahrersicht braucht Internet)

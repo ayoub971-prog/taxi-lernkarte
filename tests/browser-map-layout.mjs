@@ -115,6 +115,31 @@ await step('Zoom + und − sind klickbar und aendern die Kartenstufe', async () 
   assert.ok(after < mid, `Zoom− wirkte nicht: ${mid} -> ${after}`);
 });
 
+await step('Bezirk-Horgen-Knopf und Filter ueberdecken weder Werkzeuge, Zoom noch untere Leiste (alle Ansichten)', async () => {
+  for (const [w, h, dpr] of VIEWS) {
+    await viewport(w, h, dpr);
+    await ev(`window.dispatchEvent(new Event('resize'))`);
+    await sleep(500);
+    await closeIntro();
+    const probe = `const R = (s) => { const e = document.querySelector(s); if (!e || e.hidden || getComputedStyle(e).display === 'none') return null; const b = e.getBoundingClientRect(); return { left: b.left, top: b.top, right: b.right, bottom: b.bottom, width: b.width, height: b.height }; };
+      const clash = (a, b) => !!(a && b && a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 2 && a.bottom > b.top + 2);
+      const btn = R('#btn-horgen'), f = R('#horgen-filter'), tools = R('#map-tools'), zoom = R('.leaflet-control-zoom'), nav = R('#nav');
+      return { btn, f, nav, w: innerWidth, h: innerHeight, c: { bt: clash(btn, tools), bz: clash(btn, zoom), bn: clash(btn, nav), ft: clash(f, tools), fz: clash(f, zoom), fn: clash(f, nav) } };`;
+    const a = await ev(probe);
+    assert.ok(a.btn && a.btn.width >= 44 && a.btn.height >= 44, 'Horgen-Knopf fehlt/zu klein: ' + JSON.stringify(a));
+    assert.ok(a.btn.left >= 0 && a.btn.right <= a.w && a.btn.bottom <= a.h, 'Horgen-Knopf ausserhalb: ' + JSON.stringify(a.btn));
+    assert.ok(!a.c.bt && !a.c.bz && !a.c.bn, 'Horgen-Knopf ueberdeckt etwas: ' + JSON.stringify(a.c));
+    await click('#btn-horgen'); await waitFor('!document.querySelector("#horgen-filter").hidden', 5000);
+    const o = await ev(probe);
+    assert.ok(o.f && o.f.left >= 0 && o.f.right <= o.w && o.f.bottom <= o.nav.top + 1, 'Filter ausserhalb/unter Leiste: ' + JSON.stringify(o));
+    assert.ok(!o.c.ft && !o.c.fz && !o.c.fn, 'Filter ueberdeckt etwas ' + w + 'x' + h + ': ' + JSON.stringify(o.c));
+    await click('#hf-close'); await sleep(200);
+  }
+  await viewport(412, 915, 3);
+  await ev(`window.dispatchEvent(new Event('resize'))`);
+  await sleep(300);
+});
+
 await step('Puzzle-Knopf oeffnet die eigenstaendige Puzzle-Seite (Manifest Taxi-Puzzle)', async () => {
   await viewport(412, 915, 3);
   await closeIntro();

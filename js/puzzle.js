@@ -1,5 +1,5 @@
 // Regionen-Puzzle: zuerst die echte OSM-Karte, dann Teile aus den Regionsgrenzen.
-import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=13';
+import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=15';
 
 const COLORS = ['#c62828', '#1565c0', '#2e7d32', '#6a1b9a', '#ef6c00', '#00838f', '#ad1457', '#283593', '#558b2f', '#00897b', '#f9a825', '#5d4037', '#0277bd', '#6d4c41', '#4527a0', '#c2185b', '#37474f', '#00695c', '#e65100', '#1a237e', '#33691e'];
 
@@ -13,7 +13,7 @@ let data, regions, ids, byId, geoBbox;
 
 async function loadMapData(spec) {
   if (dataCache.has(spec.id)) return dataCache.get(spec.id);
-  const d = await (await fetch(`${spec.file}?v=13`)).json();
+  const d = await (await fetch(`${spec.file}?v=15`)).json();
   dataCache.set(spec.id, d);
   return d;
 }

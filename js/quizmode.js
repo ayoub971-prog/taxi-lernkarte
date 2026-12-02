@@ -1,11 +1,11 @@
 // Ueben und Pruefen: Lernen -> Ueben -> Pruefen (pro Stufe), "Heute ueben" und Stufe 4 (Pruefungsaufgabe
 // mit "Callen": Route Strasse fuer Strasse aufdecken). Fortschritt: progress.js, Fehlerliste: repeat.js.
-import { distanceM, formatDistance, scorePoints, isHit, verdict } from './geo.js?v=13';
-import { shuffle, makeOptions } from './quiz.js?v=13';
-import * as progress from './progress.js?v=13';
-import { recordWrong, recordRight, dueKeys } from './repeat.js?v=13';
-import { prepRoute, streetGroups, slice } from './drive.js?v=13';
-import { $, el, toast, speak } from './ui.js?v=13';
+import { distanceM, formatDistance, scorePoints, isHit, verdict } from './geo.js?v=15';
+import { shuffle, makeOptions } from './quiz.js?v=15';
+import * as progress from './progress.js?v=15';
+import { recordWrong, recordRight, dueKeys } from './repeat.js?v=15';
+import { prepRoute, streetGroups, slice } from './drive.js?v=15';
+import { $, el, toast, speak } from './ui.js?v=15';
 
 export function initQuiz(ctx) {
   const { L, map, store } = ctx;
@@ -14,6 +14,7 @@ export function initQuiz(ctx) {
   let q = null;     // laufendes Quiz
   let exam = null;  // laufende Pruefungsaufgabe
   let lastPair = null;
+  const stopHooks = [];   // z. B. Horgen-Quiz (horgenmode.js) raeumt hier auf
 
   const showCard = (...kids) => { card.replaceChildren(...kids); card.hidden = false; ctx.resize(); };
   const head = (left) => el('div', { class: 'qhead' }, el('span', {}, left), el('button', { class: 'btn', type: 'button', style: 'min-height:40px;padding:4px 12px', onclick: stop }, 'Beenden'));
@@ -25,7 +26,7 @@ export function initQuiz(ctx) {
   }
   function stop() {
     if (!q && !exam && ctx.mode !== 'quiz') return;
-    q = null; exam = null; overlay.clearLayers(); ctx.onMapClick = null;
+    q = null; exam = null; overlay.clearLayers(); ctx.onMapClick = null; stopHooks.forEach((f) => f());
     card.hidden = true; banner.hidden = true;
     ctx.setMode('normal'); ctx.setMarkersVisible(true); ctx.refresh(); ctx.resize();
   }
@@ -56,7 +57,7 @@ export function initQuiz(ctx) {
       setBanner('Welcher Ort ist das?', 'Wähle den Namen');
       L.marker([it.place.lat, it.place.lng], { icon: ctx.pinIcon(it.place, { label: false }), interactive: false }).addTo(overlay);
       map.setView([it.place.lat, it.place.lng], 15, { animate: false });
-      const opts = makeOptions(it.place, ctx.allPlaces());
+      const opts = makeOptions(it.place, String(q.poolSel).startsWith('horgen') ? ctx.poolFor(q.poolSel) : ctx.allPlaces());
       const row = el('div', { class: 'opts' }, opts.map((o) => el('button', { class: 'opt', type: 'button', 'data-id': o.id, onclick: (e) => onOption(o, e.currentTarget) }, o.label || o.name)));
       showCard(head(label), el('div', { class: 'qtext' }, 'Wie heisst dieser Ort?'), row);
     }
@@ -117,7 +118,7 @@ export function initQuiz(ctx) {
 
   // ------------------------------------------------------------ Stufe 4: Pruefungsaufgabe + "Callen"
   let pairsPromise = null;
-  const loadPairs = () => (pairsPromise ??= fetch('data/pairs.json?v=13').then((r) => r.json()));
+  const loadPairs = () => (pairsPromise ??= fetch('data/pairs.json?v=15').then((r) => r.json()));
 
   /** Waehlt eine Aufgabe: schwache (faellige) zuerst, sonst zufaellig. Gibt {key, a, b, route} oder null. */
   async function pickPair() {
@@ -196,5 +197,6 @@ export function initQuiz(ctx) {
     const pool = ctx.poolFor(sel()); if (pool.length) map.fitBounds(L.latLngBounds(pool.map((p) => [p.lat, p.lng])), { padding: [40, 40] });
   });
 
-  return { stop, isActive: () => !!(q || exam), startQuiz, startExam, pickPair, state: () => ({ q, exam }) };
+  const ui = { begin, showCard, head, setBanner, overlay, banner: () => banner };
+  return { stop, ui, onStop: (f) => stopHooks.push(f), isActive: () => !!(q || exam), startQuiz, startExam, pickPair, state: () => ({ q, exam }) };
 }
