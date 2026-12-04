@@ -4,8 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { BOX, PLACES } from '../js/places.js?v=18';
-import * as H from '../js/horgen.js?v=18';
+import { BOX, PLACES } from '../js/places.js?v=19';
+import * as H from '../js/horgen.js?v=19';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const J = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));

@@ -10,7 +10,7 @@
 //  - 3D-Ansicht: Vektorkacheln, Stil, Schriften und Symbole von tiles.openfreemap.org werden ebenfalls nur gemerkt, wenn du sie
 //    angesehen hast (max. 600 Dateien, 7 Tage). Auch hier: kein Vorab-Laden.
 // NEUE VERSION VEROEFFENTLICHEN: VERSION erhoehen (am einfachsten: node tools/bump-version.mjs 2).
-const VERSION = '18';
+const VERSION = '19';
 const SHELL = `taxi-lernkarte-shell-v${VERSION}`;
 const TILES = 'taxi-lernkarte-tiles';
 const MAX_TILES = 400;
@@ -21,15 +21,15 @@ const MAX_STILES = 400;
 const TILE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 const ASSETS = [
-  './', 'index.html', 'puzzle.html', 'puzzle.css?v=18', 'styles.css?v=18', 'manifest.webmanifest?v=18', 'puzzle.webmanifest?v=18',
-  'icons/icon.svg?v=18', 'icons/icon-192.png?v=18', 'icons/icon-512.png?v=18', 'icons/icon-maskable-512.png?v=18',
-  'icons/puzzle.svg?v=18', 'icons/puzzle-192.png?v=18', 'icons/puzzle-512.png?v=18', 'icons/puzzle-maskable-512.png?v=18',
-  'vendor/leaflet/leaflet.css?v=18', 'vendor/leaflet/leaflet.js?v=18',
+  './', 'index.html', 'puzzle.html', 'puzzle.css?v=19', 'styles.css?v=19', 'manifest.webmanifest?v=19', 'puzzle.webmanifest?v=19',
+  'icons/icon.svg?v=19', 'icons/icon-192.png?v=19', 'icons/icon-512.png?v=19', 'icons/icon-maskable-512.png?v=19',
+  'icons/puzzle.svg?v=19', 'icons/puzzle-192.png?v=19', 'icons/puzzle-512.png?v=19', 'icons/puzzle-maskable-512.png?v=19',
+  'vendor/leaflet/leaflet.css?v=19', 'vendor/leaflet/leaflet.js?v=19',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
-  'js/app.js?v=18', 'js/places.js?v=18', 'js/geo.js?v=18', 'js/quiz.js?v=18', 'js/store.js?v=18', 'js/progress.js?v=18', 'js/repeat.js?v=18',
-  'js/drive.js?v=18', 'js/drivemode.js?v=18', 'js/map3d.js?v=18', 'js/labels.js?v=18', 'js/game.js?v=18', 'js/gamemode.js?v=18', 'js/overview.js?v=18', 'js/zoomctl.js?v=18', 'js/restrict.js?v=18', 'js/navi.js?v=18', 'js/sat.js?v=18', 'js/puzzle-logic.js?v=18', 'js/puzzle-index.js?v=18', 'js/puzzle.js?v=18', 'js/controls.js?v=18', 'js/quizmode.js?v=18', 'js/ui.js?v=18', 'js/horgen.js?v=18', 'js/horgenmode.js?v=18',
-  'vendor/maplibre/maplibre-gl.css?v=18', 'vendor/maplibre/maplibre-gl.js?v=18',
-  'data/routes-ab.json?v=18', 'data/horgen.json?v=18', 'data/horgen-geo.json?v=18', 'data/horgen-poi.json?v=18', 'data/horgen-hausnummern.json?v=18', 'data/pairs.json?v=18', 'data/graph.json?v=18', 'data/noentry.json?v=18', 'data/regions.json?v=18', 'data/regions-zh.json?v=18', 'data/regions-zg.json?v=18', 'data/regions-sg.json?v=18', 'data/regions-sz.json?v=18', 'data/regions-ch.json?v=18',
+  'js/app.js?v=19', 'js/places.js?v=19', 'js/geo.js?v=19', 'js/quiz.js?v=19', 'js/store.js?v=19', 'js/progress.js?v=19', 'js/repeat.js?v=19',
+  'js/drive.js?v=19', 'js/drivemode.js?v=19', 'js/map3d.js?v=19', 'js/labels.js?v=19', 'js/game.js?v=19', 'js/gamemode.js?v=19', 'js/overview.js?v=19', 'js/zoomctl.js?v=19', 'js/restrict.js?v=19', 'js/navi.js?v=19', 'js/sat.js?v=19', 'js/puzzle-logic.js?v=19', 'js/puzzle-index.js?v=19', 'js/puzzle.js?v=19', 'js/controls.js?v=19', 'js/quizmode.js?v=19', 'js/ui.js?v=19', 'js/horgen.js?v=19', 'js/horgenmode.js?v=19',
+  'vendor/maplibre/maplibre-gl.css?v=19', 'vendor/maplibre/maplibre-gl.js?v=19',
+  'data/routes-ab.json?v=19', 'data/horgen.json?v=19', 'data/horgen-geo.json?v=19', 'data/horgen-poi.json?v=19', 'data/horgen-hausnummern.json?v=19', 'data/pairs.json?v=19', 'data/graph.json?v=19', 'data/noentry.json?v=19', 'data/regions.json?v=19', 'data/regions-zh.json?v=19', 'data/regions-zg.json?v=19', 'data/regions-sg.json?v=19', 'data/regions-sz.json?v=19', 'data/regions-ch.json?v=19',
 ];
 
 self.addEventListener('install', (e) => {

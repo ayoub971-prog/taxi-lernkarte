@@ -168,7 +168,7 @@ await step('Stadt Zürich (12 Kreise) und Winterthur (7 Stadtkreise) als Teile',
 
 let lastId = null;
 await step('Alle 102 Gebiets-Karten laden; Teile wie im Verzeichnis; Namen gross und ohne Überdeckung (412×915)', async () => {
-  const maps = await ev(`const { GEBIET } = await import('/js/puzzle-logic.js?v=18').then((m) => ({ GEBIET: m.GEBIET_IDS.map((id) => m.mapById(id)) })); return GEBIET.map((m) => ({ id: m.id, n: m.n, part: !!m.part }));`);
+  const maps = await ev(`const { GEBIET } = await import('/js/puzzle-logic.js?v=19').then((m) => ({ GEBIET: m.GEBIET_IDS.map((id) => m.mapById(id)) })); return GEBIET.map((m) => ({ id: m.id, n: m.n, part: !!m.part }));`);
   assert.equal(maps.length, 102);
   let checked = 0;
   for (const m of maps) {

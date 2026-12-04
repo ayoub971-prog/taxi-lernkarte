@@ -11,6 +11,14 @@
   background: #fff; color: inherit; padding: 0 32px 0 12px; }
 .icon-btn { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0; font-size: 22px; display: inline-flex; align-items: center; justify-content: center; }
 #puzzle[data-mode="puzzle"] #pz-info { display: none; }
+#puzzle[data-mode="puzzle"] .pz-pick { display: none; }
+#puzzle[data-mode="puzzle"] #pz-title.visually-hidden {
+  position: static; width: auto; height: auto; padding: 0; margin: 0; overflow: hidden;
+  clip: auto; clip-path: none; white-space: nowrap; text-overflow: ellipsis;
+  font-size: 16px; font-weight: 800; flex: 1 1 auto; min-width: 0;
+}
+#pz-restart { display: none; flex: none; min-height: 48px; min-width: 48px; padding: 6px 10px; font-size: 15px; font-weight: 800; white-space: nowrap; }
+#puzzle[data-mode="puzzle"] #pz-restart { display: inline-flex; align-items: center; justify-content: center; }
 /* Version 13: Puzzle-Namen gross, schwarz, mit weissem Schildchen und Halo. */
 .pz-map-label { background: none !important; border: 0 !important; overflow: visible !important; }
 .pz-map-label span,
@@ -111,11 +119,13 @@
 #pz-tools[hidden] { display: none !important; }
 #pz-hint[aria-pressed="true"] { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
 
-#pz-done, #pz-peek-dlg { position: fixed; inset: 0; z-index: 20; background: #0006; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; padding: 20px; }
+#pz-done, #pz-peek-dlg { position: fixed; inset: 0; z-index: 5000; background: #0008; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  overflow-y: auto; -webkit-overflow-scrolling: touch; }
 #pz-done[hidden], #pz-peek-dlg[hidden] { display: none !important; }
-.pz-done-card { max-width: 420px; width: 100%; padding: 18px; }
+.pz-done-card { max-width: 420px; width: 100%; padding: 18px; margin: auto; }
 .pz-done-card h2 { margin: 0 0 8px; font-size: 28px; color: var(--green); }
+#pz-done .btn.big, #pz-done #pz-again, #pz-done #pz-to-map { min-height: 58px; font-size: 18px; font-weight: 800; text-align: center; }
 #pz-peek-body { flex: 1 1 auto; min-height: 0; width: 100%; max-width: 900px; background: #fff; border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
 #pz-peek-body canvas, #pz-peek-body img { width: 100%; height: 100%; object-fit: contain; display: block; background: #e8e4dc; }
 #pz-peek-close { max-width: 900px; width: 100%; text-align: center; }

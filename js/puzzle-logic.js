@@ -1,7 +1,7 @@
 // Reine Puzzle-Logik (ohne Browser), damit Node-Tests sie pruefen koennen.
 // Projektion: Web-Mercator, gleich wie die OSM-Karte in Leaflet.
 
-import { INDEX } from './puzzle-index.js?v=18';
+import { INDEX } from './puzzle-index.js?v=19';
 export const SNAP_TOL = 28;
 
 export const DIFFICULTY = {

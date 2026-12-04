@@ -11,12 +11,12 @@
   <meta name="theme-color" content="#b71c1c">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Karten-Puzzle: Lerngebiet, Kantone Zürich, Zug, St. Gallen, Schwyz, die Schweiz – und auf Wunsch die Bezirke, Gemeinden und Ortschaften von Zürich, Zug und Schwyz.">
-  <link rel="manifest" href="puzzle.webmanifest?v=18">
-  <link rel="icon" href="icons/puzzle.svg?v=18" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/puzzle-192.png?v=18">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=18">
-  <link rel="stylesheet" href="styles.css?v=18">
-  <link rel="stylesheet" href="puzzle.css?v=18">
+  <link rel="manifest" href="puzzle.webmanifest?v=19">
+  <link rel="icon" href="icons/puzzle.svg?v=19" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/puzzle-192.png?v=19">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="puzzle.css?v=19">
 </head>
 <body id="puzzle" data-mode="map">
   <header id="pz-bar">
@@ -27,6 +27,7 @@
     </label>
     <h1 id="pz-title" class="visually-hidden">Regionen-Puzzle</h1>
     <button id="pz-info" class="btn icon-btn" type="button" aria-label="Hinweis zur gewählten Karte" aria-expanded="false">ⓘ</button>
+    <button id="pz-restart" class="btn" type="button">Neu starten</button>
     <div id="pz-stats" hidden>
       <b id="pz-count">0/0</b>
       <span id="pz-time">0:00</span>
@@ -80,9 +81,9 @@
     <div class="card pz-done-card">
       <h2 id="pz-done-title">Geschafft!</h2>
       <p id="pz-done-text"></p>
-      <button id="pz-again" class="btn primary big" type="button">🔀 Nochmal spielen</button>
-      <button id="pz-to-map" class="btn big" type="button">🗺️ Zurück zur Karte</button>
-      <a href="index.html" class="btn big">← Zur Lernkarte</a>
+      <button id="pz-again" class="btn primary big" type="button">🔀 Nochmals</button>
+      <button id="pz-to-map" class="btn big" type="button">🗺️ Andere Karte</button>
+      <a href="index.html" class="btn">← Zur Lernkarte</a>
     </div>
   </div>
 
@@ -91,7 +92,7 @@
     <button id="pz-peek-close" class="btn primary big" type="button">Schliessen</button>
   </div>
 
-  <script src="vendor/leaflet/leaflet.js?v=18"></script>
-  <script type="module" src="js/puzzle.js?v=18"></script>
+  <script src="vendor/leaflet/leaflet.js?v=19"></script>
+  <script type="module" src="js/puzzle.js?v=19"></script>
 </body>
 </html>

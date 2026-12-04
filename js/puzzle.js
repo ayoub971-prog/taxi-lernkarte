@@ -1,5 +1,5 @@
 // Regionen-Puzzle: zuerst die echte OSM-Karte, dann Teile aus den Regionsgrenzen.
-import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, INDEX, GEBIETE_LABEL, firstMapOf, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=18';
+import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, INDEX, GEBIETE_LABEL, firstMapOf, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=19';
 
 // Ruhige Farben fuer die Horgen-Puzzles (wenige, gedaempft); die uebrigen Karten behalten ihre kraeftigen Farben.
 const CALM = ['#4f7fb8', '#5f9a63', '#c79a3a', '#8a6fb5', '#cc6f78', '#3b9a94'];
@@ -20,7 +20,7 @@ let data, regions, ids, byId, geoBbox;
 async function loadMapData(spec) {
   if (dataCache.has(spec.id)) return dataCache.get(spec.id);
   let raw = fileCache.get(spec.file);
-  if (!raw) { raw = await (await fetch(`${spec.file}?v=18`)).json(); fileCache.set(spec.file, raw); }
+  if (!raw) { raw = await (await fetch(`${spec.file}?v=19`)).json(); fileCache.set(spec.file, raw); }
   // Ortschafts-Puzzles: eine gemeinsame Datei, je Gemeinde ein Teil davon
   const d = spec.part ? { ...raw, title: spec.title, regions: raw.orte[spec.part] || [] } : raw;
   dataCache.set(spec.id, d);
@@ -142,6 +142,12 @@ function setMode(mode) {
   $('#pz-play').hidden = mode !== 'puzzle';
   $('#pz-tools').hidden = mode !== 'puzzle';
   $('#pz-stats').hidden = mode !== 'puzzle';
+  if (mode === 'puzzle') {
+    const opt = $('#pz-map-select option:checked');
+    $('#pz-title').textContent = (opt && opt.textContent) || currentMap?.short || currentMap?.title || 'Puzzle';
+  } else if (currentMap) {
+    $('#pz-title').textContent = currentMap.title;
+  }
   updateSub();
   if (mode === 'map') { updateStartButton(); setTimeout(fitArea, 50); }
 }
@@ -312,6 +318,7 @@ function finish() {
   const unit = currentMap.kindLabel || 'Teile';
   $('#pz-done-text').textContent = `${ids.length} ${unit} in ${formatTime(ms)} · ${game.moves} Züge` + (isBest ? ' · neue Bestzeit!' : (prev ? ` · Bestzeit ${formatTime(prev)}` : ''));
   $('#pz-done').hidden = false;
+  $('#pz-again').focus();
   try { navigator.vibrate?.([40, 40, 80]); } catch { /* */ }
 }
 
@@ -395,7 +402,9 @@ async function startPuzzle(keepDiff = true) {
   setMode('puzzle');
   fitBoardView();
   layoutTray();
-  saveProgress({ finished: false });
+  // Alle Teile schon gelegt (z. B. alter Speicherstand nach «Geschafft!», bei dem finished fälschlich überschrieben wurde): Meldung zeigen, nicht stumm auf der fertigen Karte stehen bleiben.
+  if (remaining(game, ids).length === 0) finish();
+  else saveProgress({ finished: false });
   } finally {
     $('#pz-start').disabled = false;
   }
@@ -547,7 +556,20 @@ viewEl.addEventListener('wheel', (e) => {
   setBoardTransform();
 }, { passive: false });
 
+function restartPuzzle() {
+  if (!currentMap) return;
+  delete store.progress[currentMap.id];
+  persist();
+  $('#pz-done').hidden = true;
+  startPuzzle();
+}
+function savePlayingProgress() {
+  if (document.body.dataset.mode !== 'puzzle' || !game) return;
+  if ($('#pz-done').hidden === false || remaining(game, ids).length === 0) { saveProgress({ finished: true }); return; }
+  saveProgress({ finished: false });
+}
 $('#pz-start').addEventListener('click', () => startPuzzle());
+$('#pz-restart').addEventListener('click', () => restartPuzzle());
 $('#pz-info').addEventListener('click', (e) => {
   e.stopPropagation();
   const tip = $('#pz-tip');
@@ -564,8 +586,8 @@ document.addEventListener('click', (e) => {
   tip.hidden = true;
   $('#pz-info').setAttribute('aria-expanded', 'false');
 });
-$('#pz-again').addEventListener('click', () => { delete store.progress[currentMap.id]; persist(); $('#pz-done').hidden = true; setMode('map'); setTimeout(() => startPuzzle(), 80); });
-$('#pz-to-map').addEventListener('click', () => { $('#pz-done').hidden = true; setMode('map'); });
+$('#pz-again').addEventListener('click', () => restartPuzzle());
+$('#pz-to-map').addEventListener('click', () => { $('#pz-done').hidden = true; setMode('map'); updateStartButton(); });
 $('#pz-hint').addEventListener('click', () => { hintOn = !hintOn; applyDiff(); });
 $('#pz-shuffle').addEventListener('click', () => {
   if (!game) return;
@@ -631,18 +653,21 @@ function renderPicker() {
     go.value = 'group:gebiete';
     go.textContent = GEBIETE_LABEL;
     sel.appendChild(go);
-    sel.addEventListener('change', () => {
-      if (sel.value === 'group:gebiete') selectMap(lastGebiet);
-      else selectMap(sel.value);
-    });
+    // Fokus setzt die Auswahl kurz zurück, damit dieselbe Karte nochmals gewählt werden kann (startet neu).
+    const allowReselect = (el, fn) => {
+      el.addEventListener('focus', () => { el.dataset.keep = el.value; el.selectedIndex = -1; });
+      el.addEventListener('blur', () => { if (el.selectedIndex < 0 && el.dataset.keep != null) el.value = el.dataset.keep; });
+      el.addEventListener('change', () => { delete el.dataset.keep; fn(el.value); });
+    };
+    allowReselect(sel, (v) => { if (v === 'group:gebiete') selectMap(lastGebiet, { restart: true }); else selectMap(v, { restart: true }); });
     // Stufen Kanton → Bezirk → Gemeinde (erst sichtbar, wenn «Gemeinden, Orte …» gewaehlt ist)
     const kSel = $('#pz-sub-kanton'), bSel = $('#pz-sub-bezirk'), gSel = $('#pz-sub-gemeinde');
     for (const k of INDEX.kantone) kSel.appendChild(new Option(k.name, k.id));
-    kSel.addEventListener('change', () => { const b = bezirke(kSel.value)[0]; if (lastOfKanton[kSel.value]) selectMap(lastOfKanton[kSel.value]); else if (b) selectMap(firstMapOf(kSel.value, b)); });
-    bSel.addEventListener('change', () => { const b = bezirke(kSel.value).find((x) => x.id === bSel.value); if (b) selectMap(firstMapOf(kSel.value, b)); });
-    gSel.addEventListener('change', () => {
+    allowReselect(kSel, (v) => { const b = bezirke(v)[0]; if (lastOfKanton[v]) selectMap(lastOfKanton[v], { restart: true }); else if (b) selectMap(firstMapOf(v, b), { restart: true }); });
+    allowReselect(bSel, (v) => { const b = bezirke(kSel.value).find((x) => x.id === v); if (b) selectMap(firstMapOf(kSel.value, b), { restart: true }); });
+    allowReselect(gSel, (v) => {
       const b = bezirke(kSel.value).find((x) => x.id === bSel.value);
-      selectMap(gSel.value ? `orte-${kSel.value}-${b.id}-${gSel.value}` : `gem-${kSel.value}-${b.id}`);
+      selectMap(v ? `orte-${kSel.value}-${b.id}-${v}` : `gem-${kSel.value}-${b.id}`, { restart: true });
     });
   }
   const gOpt = sel.querySelector('option[value="group:gebiete"]');
@@ -688,10 +713,22 @@ function updateSub() {
   document.body.dataset.sub = on ? '1' : '0';
 }
 
-async function selectMap(id, { force = false } = {}) {
+async function selectMap(id, { force = false, restart = false } = {}) {
   const spec = mapById(id);
-  if (!force && currentMap && spec.id === currentMap.id && data) return;
-  if (game && document.body.dataset.mode === 'puzzle') saveProgress({ finished: false });
+  if (currentMap && spec.id === currentMap.id && data && (restart || !force)) {
+    if (restart) {
+      const wasPlaying = document.body.dataset.mode === 'puzzle';
+      delete store.progress[spec.id]; persist();
+      $('#pz-done').hidden = true;
+      game = null; pieces = null; master = null;
+      setMode('map'); updateStartButton();
+      const refreshMapView = () => { fitArea(); drawOverlays(); };
+      refreshMapView();
+      if (wasPlaying) await startPuzzle();
+    }
+    return;
+  }
+  if (game && document.body.dataset.mode === 'puzzle') savePlayingProgress();
   currentMap = spec;
   if (spec.group === 'gebiete') lastGebiet = spec.id;
   store.mapId = spec.id;
@@ -716,8 +753,9 @@ async function selectMap(id, { force = false } = {}) {
 diff = DIFFICULTY[store.diff] || DIFFICULTY.medium;
 hintOn = !!store.hintOn;
 $('#pz-diff').value = diff.id;
-addEventListener('pagehide', () => { if (document.body.dataset.mode === 'puzzle') saveProgress({ finished: false }); });
-addEventListener('visibilitychange', () => { if (document.hidden && document.body.dataset.mode === 'puzzle') saveProgress({ finished: false }); });
+addEventListener('pagehide', () => savePlayingProgress());
+document.addEventListener('pagehide', () => savePlayingProgress());
+addEventListener('visibilitychange', () => { if (document.hidden) savePlayingProgress(); });
 
 await selectMap(currentMap.id, { force: true });
 
@@ -736,6 +774,8 @@ window.__puzzle = {
   start: () => startPuzzle(),
   select: (id) => selectMap(id, { force: true }),
   resetProgress() { delete store.progress[currentMap.id]; persist(); updateStartButton(); },
+  restart: () => restartPuzzle(),
+  loadProgress(p) { store.progress[currentMap.id] = p; persist(); updateStartButton(); },
   placeCorrect(id) {
     const p = pieces[id];
     if (!p || p.placed) return false;
