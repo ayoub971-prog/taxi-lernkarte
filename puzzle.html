@@ -10,13 +10,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#b71c1c">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="Karten-Puzzle: Lerngebiet, Kantone Zürich, Zug, St. Gallen, Schwyz, die Schweiz und der Bezirk Horgen – anschauen, dann zusammensetzen.">
-  <link rel="manifest" href="puzzle.webmanifest?v=17">
-  <link rel="icon" href="icons/puzzle.svg?v=17" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icons/puzzle-192.png?v=17">
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=17">
-  <link rel="stylesheet" href="styles.css?v=17">
-  <link rel="stylesheet" href="puzzle.css?v=17">
+  <meta name="description" content="Karten-Puzzle: Lerngebiet, Kantone Zürich, Zug, St. Gallen, Schwyz, die Schweiz – und auf Wunsch die Bezirke, Gemeinden und Ortschaften von Zürich, Zug und Schwyz.">
+  <link rel="manifest" href="puzzle.webmanifest?v=18">
+  <link rel="icon" href="icons/puzzle.svg?v=18" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/puzzle-192.png?v=18">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="puzzle.css?v=18">
 </head>
 <body id="puzzle" data-mode="map">
   <header id="pz-bar">
@@ -38,8 +38,14 @@
     <section id="pz-map-wrap" aria-label="Karte der Regionen">
       <div id="map" role="application" aria-label="Lerngebiet mit Regionsgrenzen"></div>
       <div id="pz-sub" hidden>
-        <label class="pz-pick"><span class="visually-hidden">Gemeinde wählen</span>
-          <select id="pz-sub-select" aria-label="Gemeinde wählen"></select>
+        <label class="pz-pick" id="pz-sub-k"><span class="visually-hidden">Kanton wählen</span>
+          <select id="pz-sub-kanton" aria-label="Kanton wählen"></select>
+        </label>
+        <label class="pz-pick" id="pz-sub-b"><span class="visually-hidden">Bezirk wählen</span>
+          <select id="pz-sub-bezirk" aria-label="Bezirk wählen"></select>
+        </label>
+        <label class="pz-pick" id="pz-sub-g"><span class="visually-hidden">Gemeinde wählen</span>
+          <select id="pz-sub-gemeinde" aria-label="Gemeinde wählen"></select>
         </label>
       </div>
       <div id="pz-map-actions">
@@ -85,7 +91,7 @@
     <button id="pz-peek-close" class="btn primary big" type="button">Schliessen</button>
   </div>
 
-  <script src="vendor/leaflet/leaflet.js?v=17"></script>
-  <script type="module" src="js/puzzle.js?v=17"></script>
+  <script src="vendor/leaflet/leaflet.js?v=18"></script>
+  <script type="module" src="js/puzzle.js?v=18"></script>
 </body>
 </html>

@@ -137,14 +137,23 @@
   #pz-tray { width: min(220px, 32vw); }
 }
 
-/* Version 17: zweite Auswahl «Gemeinde → Ortschaften» (nur sichtbar, wenn gewaehlt), schlicht ueber der Karte */
-#pz-sub { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 1500; display: flex; }
-#pz-sub[hidden] { display: none !important; }
-#pz-sub .pz-pick { flex: 1 1 auto; }
-#pz-sub-select { width: 100%; min-height: 48px; font-size: 17px; font-weight: 700; border: 1px solid var(--line); border-radius: 12px;
-  background: #fff; color: inherit; padding: 0 32px 0 12px; box-shadow: 0 2px 10px #0003; }
-@media (orientation: landscape) { #pz-sub { right: auto; width: min(340px, 42vw); left: max(10px, env(safe-area-inset-left)); top: 8px; } #puzzle .leaflet-top.leaflet-left { margin-top: 56px; } }
-#puzzle[data-sub="1"] .leaflet-top.leaflet-left { margin-top: 56px; }
+/* Version 18: Kanton → Bezirk → Gemeinde (nur sichtbar, wenn «Gemeinden, Orte …» gewaehlt ist), schlicht ueber der Karte */
+#pz-sub { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 1500; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#pz-sub[hidden], #pz-sub label[hidden] { display: none !important; }
+#pz-sub #pz-sub-g { grid-column: 1 / -1; }
+#pz-sub.solo #pz-sub-k { grid-column: 1 / -1; }
+#pz-sub select { width: 100%; min-height: 48px; font-size: 17px; font-weight: 700; border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; color: inherit; padding: 0 28px 0 12px; box-shadow: 0 2px 10px #0003; text-overflow: ellipsis; }
+@media (orientation: landscape) {
+  /* quer: eine Zeile (Kanton | Bezirk | Gemeinde), damit wenig Karte verdeckt wird */
+  #pz-sub { right: auto; width: min(700px, 76vw); left: max(10px, env(safe-area-inset-left)); top: 8px; grid-template-columns: 1fr 1fr 1.5fr; }
+  #pz-sub #pz-sub-g { grid-column: auto; }
+  #pz-sub.solo { grid-template-columns: 1fr 1.5fr; }
+  #pz-sub.solo #pz-sub-k { grid-column: auto; }
+}
+#puzzle[data-sub="1"] .leaflet-top.leaflet-left { margin-top: var(--pz-sub-h, 56px); }
 
 /* Bezirk/Ortschaften: Namensschilder sind breiter als kleine Teile, daher etwas mehr Luft in der Ablage */
 @media (orientation: portrait) { body[data-calm="1"] #pz-tray { gap: 52px; padding-left: 48px; padding-right: 48px; } }
+/* Ruhige Karten: Namensschild mit schmalem Streifen in der Farbe des Teils (zeigt, wohin der Name gehoert, wenn er etwas verschoben ist) */
+.pz-map-label span.c { box-shadow: inset 0 -4px 0 var(--c), 0 1px 4px #0003; padding-bottom: 5px; }

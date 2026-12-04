@@ -1,5 +1,5 @@
 // Regionen-Puzzle: zuerst die echte OSM-Karte, dann Teile aus den Regionsgrenzen.
-import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, GROUPS, ORTE_OHNE, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=17';
+import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, INDEX, GEBIETE_LABEL, firstMapOf, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=18';
 
 // Ruhige Farben fuer die Horgen-Puzzles (wenige, gedaempft); die uebrigen Karten behalten ihre kraeftigen Farben.
 const CALM = ['#4f7fb8', '#5f9a63', '#c79a3a', '#8a6fb5', '#cc6f78', '#3b9a94'];
@@ -9,9 +9,10 @@ const $ = (s, r = document) => r.querySelector(s);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const boardEl = $('#pz-board'), viewEl = $('#pz-view'), trayEl = $('#pz-tray');
 const dataCache = new Map(), fileCache = new Map();
-const colorOf = (i) => { const list = currentMap?.calm ? CALM : COLORS; return list[i % list.length]; };
+const colorOf = (i) => { if (!currentMap?.calm) return COLORS[i % COLORS.length]; const c = regions[i]?.c; return CALM[(Number.isInteger(c) ? c : i) % CALM.length]; };
 const copyDefault = $('#pz-copy').innerHTML;
-let lastOrte = 'orte-waedenswil';
+let lastGebiet = 'gem-zh-horgen';
+const lastOfKanton = {};   // Kanton → zuletzt gewaehlte Karte dieses Kantons
 let store = readStore(localStorage.getItem(STORE_KEY));
 let currentMap = mapById(store.mapId);
 let data, regions, ids, byId, geoBbox;
@@ -19,7 +20,7 @@ let data, regions, ids, byId, geoBbox;
 async function loadMapData(spec) {
   if (dataCache.has(spec.id)) return dataCache.get(spec.id);
   let raw = fileCache.get(spec.file);
-  if (!raw) { raw = await (await fetch(`${spec.file}?v=17`)).json(); fileCache.set(spec.file, raw); }
+  if (!raw) { raw = await (await fetch(`${spec.file}?v=18`)).json(); fileCache.set(spec.file, raw); }
   // Ortschafts-Puzzles: eine gemeinsame Datei, je Gemeinde ein Teil davon
   const d = spec.part ? { ...raw, title: spec.title, regions: raw.orte[spec.part] || [] } : raw;
   dataCache.set(spec.id, d);
@@ -56,8 +57,15 @@ function fitArea() {
   map.invalidateSize({ animate: false, pan: false });
   if (!geoBbox) return;
   const bounds = L.latLngBounds([[geoBbox[1], geoBbox[0]], [geoBbox[3], geoBbox[2]]]);
-  const z = map.getBoundsZoom(bounds, false);
-  map.setView(bounds.getCenter(), Number.isFinite(z) ? Math.min(currentMap?.fitMax || 13, z) : 8, { animate: false });
+  const subEl = $('#pz-sub');
+  const subH = subEl && !subEl.hidden ? subEl.offsetHeight + 12 : 0;   // schwebende Auswahl: Gebiet darunter einpassen
+  document.body.style.setProperty('--pz-sub-h', subH ? (subH - 4) + 'px' : '56px');
+  if (subH) {
+    map.fitBounds(bounds, { paddingTopLeft: [0, subH], paddingBottomRight: [0, Math.min(96, Math.round(map.getSize().y * 0.12))], maxZoom: currentMap?.fitMax || 13, animate: false });
+  } else {
+    const z = map.getBoundsZoom(bounds, false);
+    map.setView(bounds.getCenter(), Number.isFinite(z) ? Math.min(currentMap?.fitMax || 13, z) : 8, { animate: false });
+  }
   document.body.style.setProperty('--pz-label', '20px');
 }
 const overlays = L.layerGroup().addTo(map);
@@ -72,36 +80,47 @@ function drawOverlays() {
     // Viele Teile (Schweiz): in der Vorschau nur das Kuerzel, sonst stapeln sich die Namen.
     const compact = regions.length >= 18 && z < 9.5;
     const label = compact ? (r.code || r.short || r.name) : pieceLabel(r, { zoom: z, width: 90, height: 40 });
-    return { label, lat, lng };
+    return { label, lat, lng, size: r.flaecheKm2 || 0, color: currentMap?.calm ? color : null };
   });
   // Ruhige Karten (Bezirk/Gemeinden): Namen duerfen sich nicht ueberdecken und nicht am Rand abgeschnitten werden.
   if (currentMap?.calm) nudgeLabels(items);
   items.forEach((it) => {
     L.marker([it.lat, it.lng], {
       interactive: false, keyboard: false,
-      icon: L.divIcon({ className: 'pz-map-label', html: `<span>${esc(it.label)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
+      icon: L.divIcon({ className: 'pz-map-label', html: `<span${it.color ? ` class="c" style="--c:${it.color}"` : ''}>${esc(it.label)}</span>`, iconSize: [0, 0], iconAnchor: [0, 0] }),
     }).addTo(overlays);
   });
 }
 /** Verschiebt Namensschilder minimal (senkrecht, dann seitlich), bis keines ein anderes ueberdeckt. */
 function nudgeLabels(items) {
   const size = map.getSize();
+  // Hindernisse (schwebende Auswahl, Start-Knopf, Quellenangabe) in Kartenkoordinaten: Namen duerfen sie nicht ueberdecken
+  const mb = $('#map').getBoundingClientRect();
+  const obstacles = ['#pz-sub', '#pz-map-actions', '#pz-copy', '.leaflet-control-zoom'].map((q) => $(q)).filter((e) => e && !e.hidden && e.offsetParent !== null).map((e) => {
+    const r = e.getBoundingClientRect();
+    return { x: (r.left + r.right) / 2 - mb.left, y: (r.top + r.bottom) / 2 - mb.top, w: r.width + 8, h: r.height + 8 };
+  });
   const boxes = items.map((it) => {
     const c = map.latLngToContainerPoint([it.lat, it.lng]);
     return { it, x: c.x, y: c.y, w: it.label.length * 11.5 + 24, h: 34 };
   });
   const clash = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + 2;
-  const placed = [];
-  const offs = [[0, 0]];
-  for (let k = 1; k <= 4; k++) offs.push([0, 36 * k], [0, -36 * k], [60 * k, 0], [-60 * k, 0]);
-  for (const b of boxes) {
+  const placed = [...obstacles];
+  const clampX = (b, x) => Math.min(size.x - b.w / 2 - 4, Math.max(b.w / 2 + 4, x));
+  const clampY = (y) => Math.min(size.y - 22, Math.max(22, y));
+  // Kandidaten rund um den Wunschort, nach Abstand sortiert: das naechste freie Feld gewinnt
+  const offs = [];
+  for (let dx = -300; dx <= 300; dx += 30) for (let dy = -300; dy <= 300; dy += 17) offs.push([dx, dy]);
+  offs.sort((a, c) => Math.hypot(a[0], a[1] * 1.6) - Math.hypot(c[0], c[1] * 1.6));
+  const order = boxes.slice().sort((a, c) => (c.it.size || 0) - (a.it.size || 0));   // grosse Teile behalten ihren Platz, kleine weichen aus
+  for (const b of order) {
     const x0 = b.x, y0 = b.y;
     let best = null;
     for (const [dx, dy] of offs) {
-      const t = { ...b, x: Math.min(size.x - b.w / 2 - 4, Math.max(b.w / 2 + 4, x0 + dx)), y: Math.min(size.y - 80, Math.max(70, y0 + dy)) };
+      const t = { ...b, x: clampX(b, x0 + dx), y: clampY(y0 + dy) };
       if (!placed.some((q) => clash(t, q))) { best = t; break; }
     }
-    if (!best) best = { ...b, x: Math.min(size.x - b.w / 2 - 4, Math.max(b.w / 2 + 4, x0)), y: y0 };
+    if (!best) best = { ...b, x: clampX(b, x0), y: clampY(y0) };
     placed.push(best);
     const ll = map.containerPointToLatLng([best.x, best.y]);
     b.it.lat = ll.lat; b.it.lng = ll.lng;
@@ -608,36 +627,62 @@ function renderPicker() {
       sel.appendChild(o);
     }
     // Zweite Stufe: ein einziger Eintrag; die Gemeinden stehen erst danach in einer eigenen Auswahl
-    for (const g of Object.values(GROUPS)) {
-      const o = document.createElement('option');
-      o.value = 'group:' + g.id;
-      o.textContent = g.label;
-      sel.appendChild(o);
-    }
+    const go = document.createElement('option');
+    go.value = 'group:gebiete';
+    go.textContent = GEBIETE_LABEL;
+    sel.appendChild(go);
     sel.addEventListener('change', () => {
-      if (sel.value.startsWith('group:')) selectMap(lastOrte);
+      if (sel.value === 'group:gebiete') selectMap(lastGebiet);
       else selectMap(sel.value);
     });
-    const sub = $('#pz-sub-select');
-    for (const m of MAPS.filter((x) => x.group === 'orte')) {
-      const o = document.createElement('option');
-      o.value = m.id;
-      o.textContent = `${m.title} – ${m.n} Ortschaften`;
-      sub.appendChild(o);
-    }
-    sub.addEventListener('change', () => selectMap(sub.value));
+    // Stufen Kanton → Bezirk → Gemeinde (erst sichtbar, wenn «Gemeinden, Orte …» gewaehlt ist)
+    const kSel = $('#pz-sub-kanton'), bSel = $('#pz-sub-bezirk'), gSel = $('#pz-sub-gemeinde');
+    for (const k of INDEX.kantone) kSel.appendChild(new Option(k.name, k.id));
+    kSel.addEventListener('change', () => { const b = bezirke(kSel.value)[0]; if (lastOfKanton[kSel.value]) selectMap(lastOfKanton[kSel.value]); else if (b) selectMap(firstMapOf(kSel.value, b)); });
+    bSel.addEventListener('change', () => { const b = bezirke(kSel.value).find((x) => x.id === bSel.value); if (b) selectMap(firstMapOf(kSel.value, b)); });
+    gSel.addEventListener('change', () => {
+      const b = bezirke(kSel.value).find((x) => x.id === bSel.value);
+      selectMap(gSel.value ? `orte-${kSel.value}-${b.id}-${gSel.value}` : `gem-${kSel.value}-${b.id}`);
+    });
   }
-  const gOpt = sel.querySelector('option[value="group:orte"]');
-  if (gOpt) gOpt.textContent = currentMap.group === 'orte' ? `Orte: ${currentMap.title}` : GROUPS.orte.label;
+  const gOpt = sel.querySelector('option[value="group:gebiete"]');
+  if (gOpt) gOpt.textContent = currentMap.group === 'gebiete' ? (currentMap.gemeinde ? `Orte: ${currentMap.title}` : currentMap.label) : GEBIETE_LABEL;
   const want = currentMap.group ? 'group:' + currentMap.group : currentMap.id;
   if (sel.value !== want) sel.value = want;
-  if (currentMap.group === 'orte' && $('#pz-sub-select').value !== currentMap.id) $('#pz-sub-select').value = currentMap.id;
+  fillSub();
   updateSub();
   const tip = $('#pz-tip');
   if (tip && !tip.hidden && $('#pz-intro')) tip.textContent = $('#pz-intro').textContent;
 }
+const bezirke = (k) => (INDEX.kantone.find((x) => x.id === k)?.bezirke || []).filter((b) => b.file);
+/** Fuellt die drei Auswahlfelder passend zur aktuellen Karte (Bezirk-Feld nur bei Kantonen mit mehreren Bezirken). */
+function fillSub() {
+  const s = currentMap;
+  if (!s || s.group !== 'gebiete') return;
+  const kSel = $('#pz-sub-kanton'), bSel = $('#pz-sub-bezirk'), gSel = $('#pz-sub-gemeinde');
+  lastGebiet = s.id; lastOfKanton[s.kanton] = s.id;
+  kSel.value = s.kanton;
+  const bl = bezirke(s.kanton);
+  if (bSel.dataset.k !== s.kanton) {
+    bSel.textContent = '';
+    for (const b of bl) bSel.appendChild(new Option(b.unit === 'Kreise' ? `${b.name} (Stadt)` : b.name, b.id));
+    bSel.dataset.k = s.kanton;
+  }
+  bSel.value = s.bezirk;
+  $('#pz-sub-b').hidden = bl.length < 2;
+  $('#pz-sub').classList.toggle('solo', bl.length < 2);
+  const b = bl.find((x) => x.id === s.bezirk);
+  const key = s.kanton + '/' + s.bezirk;
+  if (gSel.dataset.b !== key) {
+    gSel.textContent = '';
+    if (b.n > 0) gSel.appendChild(new Option(b.unit === 'Kreise' ? 'Alle Kreise' : 'Alle Gemeinden', ''));
+    for (const g of b.gemeinden) gSel.appendChild(new Option(g.unit === 'Kreise' ? `${g.name} – ${g.n} ${g.name === 'Winterthur' ? 'Stadtkreise' : 'Kreise'}` : `${g.name} – ${g.n} Orte`, g.id));
+    gSel.dataset.b = key;
+  }
+  gSel.value = s.gemeinde || '';
+}
 function updateSub() {
-  const on = !!currentMap?.group && document.body.dataset.mode === 'map';
+  const on = currentMap?.group === 'gebiete' && document.body.dataset.mode === 'map';
   const sub = $('#pz-sub');
   if (sub) sub.hidden = !on;
   document.body.dataset.sub = on ? '1' : '0';
@@ -648,13 +693,13 @@ async function selectMap(id, { force = false } = {}) {
   if (!force && currentMap && spec.id === currentMap.id && data) return;
   if (game && document.body.dataset.mode === 'puzzle') saveProgress({ finished: false });
   currentMap = spec;
-  if (spec.group === 'orte') lastOrte = spec.id;
+  if (spec.group === 'gebiete') lastGebiet = spec.id;
   store.mapId = spec.id;
   persist();
   renderPicker();
   $('#pz-done').hidden = true;
   setMode('map');
-  $('#pz-intro').textContent = spec.intro + (spec.group === 'orte' ? ' Nicht dabei: Adliswil, Kilchberg, Langnau a. A., Oberrieden und Rüschlikon – dort gibt es nur eine Ortschaft.' : '');
+  $('#pz-intro').textContent = spec.intro;
   $('#pz-copy').innerHTML = spec.credit ? copyDefault.replace('Regionen aus OSM-Grenzen (ODbL)', esc(spec.credit)) : copyDefault;
   $('#pz-title').textContent = spec.title;
   document.body.dataset.calm = spec.calm ? '1' : '0';
@@ -683,7 +728,6 @@ window.__puzzle = {
   get data() { return data; },
   get mapId() { return currentMap.id; },
   get maps() { return MAPS; },
-  get orteOhne() { return ORTE_OHNE; },
   get mode() { return document.body.dataset.mode; },
   get state() { return game; },
   get diff() { return diff; },

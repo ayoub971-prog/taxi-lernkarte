@@ -1,6 +1,7 @@
 // Reine Puzzle-Logik (ohne Browser), damit Node-Tests sie pruefen koennen.
 // Projektion: Web-Mercator, gleich wie die OSM-Karte in Leaflet.
 
+import { INDEX } from './puzzle-index.js?v=18';
 export const SNAP_TOL = 28;
 
 export const DIFFICULTY = {
@@ -127,13 +128,6 @@ export function formatTime(ms) {
 }
 
 
-/** Gemeinsame Angaben der Ortschafts-Puzzles (eine Datei, je Gemeinde ein Teil davon). */
-function ORTE(gemeinde, teile) {
-  return { file: 'data/regions-horgen-orte.json', kind: 'ortschaft', kindLabel: 'Ortschaften', calm: true, fitMax: 14,
-    credit: 'Ortschaften: swisstopo, Amtliches Ortschaftenverzeichnis (OGD) · Grenzen aus OSM (ODbL)',
-    intro: `${gemeinde}, aufgeteilt in die Ortschaften: ${teile}. Schau dir die Lage an, dann setze die Karte zusammen.` };
-}
-
 /** Verfuegbare Puzzle-Karten. Die JSON-Dateien werden erst beim Auswaehlen geladen. */
 export const MAPS = [
   { id: 'lerngebiet', title: 'Lerngebiet', file: 'data/regions.json', kind: 'region', kindLabel: 'Regionen',
@@ -148,20 +142,50 @@ export const MAPS = [
     intro: 'Kanton Schwyz, aufgeteilt in die 6 Bezirke. Schau dir die Lage an, dann setze die Karte zusammen.' },
   { id: 'ch', title: 'Schweiz – Kantone', file: 'data/regions-ch.json', kind: 'kanton', kindLabel: 'Kantone',
     intro: 'Die Schweiz mit ihren 26 Kantonen. Schau dir die Lage an, dann setze die Karte zusammen.' },
-  // Optional (Version 17): Bezirk Horgen. Die Ortschafts-Puzzles gehoeren zur Gruppe «orte» und erscheinen erst in einer zweiten Auswahl.
-  { id: 'horgen', title: 'Bezirk Horgen – Gemeinden', short: 'Bezirk Horgen', file: 'data/regions-horgen.json', kind: 'gemeinde', kindLabel: 'Gemeinden', calm: true,
-    credit: 'Gemeindegrenzen aus OSM (ODbL)',
-    intro: 'Der Bezirk Horgen mit seinen 9 Gemeinden, von Wädenswil bis Adliswil. Schau dir die Lage an, dann setze die Karte zusammen.' },
-  { id: 'orte-waedenswil', group: 'orte', title: 'Wädenswil', part: 'waedenswil', n: 4, ...ORTE('Wädenswil', 'Wädenswil, Au, Schönenberg und Hütten') },
-  { id: 'orte-horgen', group: 'orte', title: 'Horgen', part: 'horgen', n: 5, ...ORTE('Horgen', 'Horgen, Horgenberg, Hirzel, Sihlwald und Sihlbrugg') },
-  { id: 'orte-richterswil', group: 'orte', title: 'Richterswil', part: 'richterswil', n: 2, ...ORTE('Richterswil', 'Richterswil und Samstagern') },
-  { id: 'orte-thalwil', group: 'orte', title: 'Thalwil', part: 'thalwil', n: 2, ...ORTE('Thalwil', 'Thalwil und Gattikon') },
 ];
-export const GROUPS = { orte: { id: 'orte', label: 'Gemeinde → Orte …', pick: 'Gemeinde wählen' } };
-/** Gemeinden ohne Ortschafts-Puzzle (nur eine amtliche Ortschaft): ehrlich weggelassen, nichts erfunden. */
-export const ORTE_OHNE = ['adliswil', 'kilchberg', 'langnau', 'oberrieden', 'rueschlikon'];
-
-export function mapById(id) { return MAPS.find((m) => m.id === id) || MAPS[0]; }
+// ---------------------------------------------------------------------------------------------
+// Version 18: optionale Gebiete Kanton → Bezirk → Gemeinde (Zuerich, Zug, Schwyz).
+// Das kleine Verzeichnis (js/puzzle-index.js) kennt alle Bezirke; die Flaechen eines Bezirks (data/pz/<kanton>-<bezirk>.json) werden erst
+// beim Waehlen geladen. Karten-Ids: «gem-<kanton>-<bezirk>» (Gemeinden bzw. Kreise des Bezirks) und «orte-<kanton>-<bezirk>-<gemeinde>».
+// ---------------------------------------------------------------------------------------------
+export { INDEX };
+export const GEBIETE_LABEL = 'Gemeinden, Orte …';
+const CREDIT_OSM = 'Grenzen aus OSM (ODbL)';
+const CREDIT_ORT = 'Ortschaften: swisstopo, Amtliches Ortschaftenverzeichnis (OGD) · Grenzen aus OSM (ODbL)';
+const GEBIET = new Map();
+/** Karten-Id des ersten Puzzles eines Bezirks: Gemeinden (bzw. Kreise), sonst die erste Gemeinde mit Ortschaften. */
+export const firstMapOf = (k, b) => (b.n > 0 ? `gem-${k}-${b.id}` : `orte-${k}-${b.id}-${b.gemeinden[0].id}`);
+for (const k of INDEX.kantone) {
+  for (const b of k.bezirke) {
+    if (!b.file) continue;
+    const kreise = b.unit === 'Kreise';
+    const label = k.id === 'zg' ? 'Kanton Zug' : (kreise ? 'Stadt ' + b.name : 'Bezirk ' + b.name);
+    if (b.n > 0) {
+      const note = b.ohne.length && !kreise ? ` Bei ${b.ohne.length} von ${b.alle} Gemeinden gibt es nur eine amtliche Ortschaft, dort fehlt das Orte-Puzzle.` : '';
+      GEBIET.set(`gem-${k.id}-${b.id}`, { id: `gem-${k.id}-${b.id}`, group: 'gebiete', kanton: k.id, bezirk: b.id, title: b.title, short: label, label,
+        file: b.file, kind: kreise ? 'kreis' : 'gemeinde', kindLabel: b.unit, calm: true, n: b.n, fitMax: 14,
+        credit: kreise ? 'Kreise aus OSM (ODbL)' : CREDIT_OSM,
+        intro: `${b.title.replace(' – ' + b.unit, '')} mit ${b.n} ${b.unit}. Schau dir die Lage an, dann setze die Karte zusammen.${note}` });
+    }
+    for (const g of b.gemeinden) {
+      const gk = g.unit === 'Kreise';
+      GEBIET.set(`orte-${k.id}-${b.id}-${g.id}`, { id: `orte-${k.id}-${b.id}-${g.id}`, group: 'gebiete', kanton: k.id, bezirk: b.id, gemeinde: g.id, title: g.name, short: g.name, label: g.name,
+        file: b.file, part: g.id, kind: gk ? 'kreis' : 'ortschaft', kindLabel: g.unit, calm: true, n: g.n, fitMax: 14,
+        credit: gk ? 'Kreise aus OSM (ODbL)' : CREDIT_ORT,
+        intro: `${g.name}, aufgeteilt in ${g.n} ${gk ? (g.name === 'Winterthur' ? 'Stadtkreise' : 'Kreise') : 'Ortschaften'}. Schau dir die Lage an, dann setze die Karte zusammen.` });
+    }
+  }
+}
+/** Ids aus Version 17 (Bezirk Horgen) → neue Ids. */
+const LEGACY = { horgen: 'gem-zh-horgen', 'orte-waedenswil': 'orte-zh-horgen-waedenswil', 'orte-horgen': 'orte-zh-horgen-horgen', 'orte-richterswil': 'orte-zh-horgen-richterswil', 'orte-thalwil': 'orte-zh-horgen-thalwil' };
+export const GEBIET_IDS = [...GEBIET.keys()];
+/** Gueltige Karten-Id oder null. */
+export function resolveMapId(id) {
+  if (MAPS.some((m) => m.id === id)) return id;
+  if (GEBIET.has(id)) return id;
+  return LEGACY[id] && GEBIET.has(LEGACY[id]) ? LEGACY[id] : null;
+}
+export function mapById(id) { const r = resolveMapId(id); return r ? (MAPS.find((m) => m.id === r) || GEBIET.get(r)) : MAPS[0]; }
 
 /** Beschriftung: Kantone zeigen das Kuerzel, und den Namen wenn genug Platz ist. */
 export function pieceLabel(region, { zoom = 10, width = 80, height = 40 } = {}) {
@@ -182,7 +206,7 @@ export function readStore(raw) {
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) parsed = raw;
   else if (typeof raw === 'string' && raw) { try { parsed = JSON.parse(raw); } catch { parsed = null; } }
   if (!parsed || typeof parsed !== 'object') return base;
-  const mapId = MAPS.some((m) => m.id === parsed.mapId) ? parsed.mapId : 'lerngebiet';
+  const mapId = resolveMapId(parsed.mapId) || 'lerngebiet';
   const diff = (parsed.diff === 'easy' || parsed.diff === 'hard') ? parsed.diff : 'medium';
   const best = (parsed.best && typeof parsed.best === 'object') ? parsed.best : {};
   const progress = (parsed.progress && typeof parsed.progress === 'object') ? parsed.progress : {};

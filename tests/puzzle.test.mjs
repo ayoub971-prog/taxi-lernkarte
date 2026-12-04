@@ -89,9 +89,8 @@ test('Punkt-im-Polygon und Schwierigkeitsstufen', () => {
 
 import { MAPS, mapById, pieceLabel, readStore, emptyStore, bestKey, snapshotProgress } from '../js/puzzle-logic.js';
 
-test('Karten-Katalog: Lerngebiet plus ZH, ZG, SG, SZ, Schweiz, Bezirk Horgen und Ortschafts-Puzzles', () => {
-  assert.deepEqual(MAPS.filter((m) => !m.group).map((m) => m.id), ['lerngebiet', 'zh', 'zg', 'sg', 'sz', 'ch', 'horgen']);
-  assert.deepEqual(MAPS.filter((m) => m.group === 'orte').map((m) => m.id), ['orte-waedenswil', 'orte-horgen', 'orte-richterswil', 'orte-thalwil']);
+test('Karten-Katalog: Lerngebiet plus ZH, ZG, SG, SZ und Schweiz (Gebiete aus Version 18 sind separat)', () => {
+  assert.deepEqual(MAPS.map((m) => m.id), ['lerngebiet', 'zh', 'zg', 'sg', 'sz', 'ch']);
   assert.equal(mapById('zh').title, 'Kanton Zürich');
   assert.equal(mapById('ch').file, 'data/regions-ch.json');
   assert.equal(mapById('unbekannt').id, 'lerngebiet');

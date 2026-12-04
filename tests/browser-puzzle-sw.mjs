@@ -87,15 +87,23 @@ await step('«Zum Puzzle machen» ist nicht verdeckt und startet per Touch den P
 await step('Jede Karte im Auswahlfeld lädt unter dem Service Worker', async () => {
   await ev(`{ const d = document.querySelector('#pz-done'); if (d) d.hidden = true; }`);
   const maps = await ev(`return __puzzle.maps.map((m) => ({ id: m.id, group: m.group || null, n: m.n || null }))`);
-  assert.ok(maps.filter((m) => !m.group).length >= 7, JSON.stringify(maps));
+  assert.equal(maps.filter((m) => !m.group).length, 6, JSON.stringify(maps));
   for (const m of maps) {
     await ev(`await __puzzle.select(${JSON.stringify(m.id)})`);
     await waitFor(`__puzzle.mapId === ${JSON.stringify(m.id)} && document.body.dataset.mode === "map"`, 20000);
-    const info = await ev(`return { id: __puzzle.mapId, n: __puzzle.regions.length, sel: document.querySelector('#pz-map-select').value, sub: document.querySelector('#pz-sub-select').value, subHidden: document.querySelector('#pz-sub').hidden }`);
+    const info = await ev(`return { id: __puzzle.mapId, n: __puzzle.regions.length, sel: document.querySelector('#pz-map-select').value, subHidden: document.querySelector('#pz-sub').hidden }`);
     assert.equal(info.id, m.id);
-    if (m.group) { assert.equal(info.sel, 'group:' + m.group); assert.equal(info.sub, m.id); assert.equal(info.subHidden, false); assert.equal(info.n, m.n); }
-    else { assert.equal(info.sel, m.id); assert.equal(info.subHidden, true); assert.ok(info.n >= 6, JSON.stringify(info)); }
+    assert.equal(info.sel, m.id); assert.equal(info.subHidden, true); assert.ok(info.n >= 6, JSON.stringify(info));
   }
+});
+
+await step('Gebiet (Bezirk Meilen) wird beim Wählen geladen und für offline gemerkt', async () => {
+  await ev(`await __puzzle.select('gem-zh-meilen')`);
+  await waitFor(`__puzzle.mapId === 'gem-zh-meilen' && __puzzle.regions.length === 11`, 20000);
+  const cached = await ev(`const names = await caches.keys(); for (const n of names) { const c = await caches.open(n); const keys = await c.keys(); if (keys.some((k) => k.url.includes('/data/pz/zh-meilen.json'))) return n; } return null;`);
+  assert.ok(cached && cached.startsWith('taxi-lernkarte-shell-'), 'Bezirksdatei nicht im Cache: ' + cached);
+  const all = await ev(`const names = await caches.keys(); let n = 0; for (const x of names) { const c = await caches.open(x); n += (await c.keys()).filter((k) => k.url.includes('/data/pz/')).length; } return n;`);
+  assert.equal(all, 1, 'nur der gewählte Bezirk ist gemerkt, nicht alle');
 });
 
 await step('Offline: der Puzzle-Link öffnet weiter puzzle.html (Cache der richtigen Seite)', async () => {
@@ -114,6 +122,9 @@ await step('Offline: der Puzzle-Link öffnet weiter puzzle.html (Cache der richt
     assert.equal(r.hasApp, false);
     assert.equal(r.hasSelect, true);
     await shot('04-offline-puzzle-seite', 400);
+    // der zuvor gewaehlte Bezirk laeuft auch offline
+    await ev(`await __puzzle.select('gem-zh-meilen')`);
+    await waitFor(`__puzzle.mapId === 'gem-zh-meilen' && __puzzle.regions.length === 11`, 15000);
   } finally {
     await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   }

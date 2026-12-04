@@ -10,7 +10,7 @@
 //  - 3D-Ansicht: Vektorkacheln, Stil, Schriften und Symbole von tiles.openfreemap.org werden ebenfalls nur gemerkt, wenn du sie
 //    angesehen hast (max. 600 Dateien, 7 Tage). Auch hier: kein Vorab-Laden.
 // NEUE VERSION VEROEFFENTLICHEN: VERSION erhoehen (am einfachsten: node tools/bump-version.mjs 2).
-const VERSION = '17';
+const VERSION = '18';
 const SHELL = `taxi-lernkarte-shell-v${VERSION}`;
 const TILES = 'taxi-lernkarte-tiles';
 const MAX_TILES = 400;
@@ -21,15 +21,15 @@ const MAX_STILES = 400;
 const TILE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 const ASSETS = [
-  './', 'index.html', 'puzzle.html', 'puzzle.css?v=17', 'styles.css?v=17', 'manifest.webmanifest?v=17', 'puzzle.webmanifest?v=17',
-  'icons/icon.svg?v=17', 'icons/icon-192.png?v=17', 'icons/icon-512.png?v=17', 'icons/icon-maskable-512.png?v=17',
-  'icons/puzzle.svg?v=17', 'icons/puzzle-192.png?v=17', 'icons/puzzle-512.png?v=17', 'icons/puzzle-maskable-512.png?v=17',
-  'vendor/leaflet/leaflet.css?v=17', 'vendor/leaflet/leaflet.js?v=17',
+  './', 'index.html', 'puzzle.html', 'puzzle.css?v=18', 'styles.css?v=18', 'manifest.webmanifest?v=18', 'puzzle.webmanifest?v=18',
+  'icons/icon.svg?v=18', 'icons/icon-192.png?v=18', 'icons/icon-512.png?v=18', 'icons/icon-maskable-512.png?v=18',
+  'icons/puzzle.svg?v=18', 'icons/puzzle-192.png?v=18', 'icons/puzzle-512.png?v=18', 'icons/puzzle-maskable-512.png?v=18',
+  'vendor/leaflet/leaflet.css?v=18', 'vendor/leaflet/leaflet.js?v=18',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
-  'js/app.js?v=17', 'js/places.js?v=17', 'js/geo.js?v=17', 'js/quiz.js?v=17', 'js/store.js?v=17', 'js/progress.js?v=17', 'js/repeat.js?v=17',
-  'js/drive.js?v=17', 'js/drivemode.js?v=17', 'js/map3d.js?v=17', 'js/labels.js?v=17', 'js/game.js?v=17', 'js/gamemode.js?v=17', 'js/overview.js?v=17', 'js/zoomctl.js?v=17', 'js/restrict.js?v=17', 'js/navi.js?v=17', 'js/sat.js?v=17', 'js/puzzle-logic.js?v=17', 'js/puzzle.js?v=17', 'js/controls.js?v=17', 'js/quizmode.js?v=17', 'js/ui.js?v=17', 'js/horgen.js?v=17', 'js/horgenmode.js?v=17',
-  'vendor/maplibre/maplibre-gl.css?v=17', 'vendor/maplibre/maplibre-gl.js?v=17',
-  'data/routes-ab.json?v=17', 'data/horgen.json?v=17', 'data/horgen-geo.json?v=17', 'data/horgen-poi.json?v=17', 'data/horgen-hausnummern.json?v=17', 'data/pairs.json?v=17', 'data/graph.json?v=17', 'data/noentry.json?v=17', 'data/regions.json?v=17', 'data/regions-zh.json?v=17', 'data/regions-zg.json?v=17', 'data/regions-sg.json?v=17', 'data/regions-sz.json?v=17', 'data/regions-ch.json?v=17', 'data/regions-horgen.json?v=17', 'data/regions-horgen-orte.json?v=17',
+  'js/app.js?v=18', 'js/places.js?v=18', 'js/geo.js?v=18', 'js/quiz.js?v=18', 'js/store.js?v=18', 'js/progress.js?v=18', 'js/repeat.js?v=18',
+  'js/drive.js?v=18', 'js/drivemode.js?v=18', 'js/map3d.js?v=18', 'js/labels.js?v=18', 'js/game.js?v=18', 'js/gamemode.js?v=18', 'js/overview.js?v=18', 'js/zoomctl.js?v=18', 'js/restrict.js?v=18', 'js/navi.js?v=18', 'js/sat.js?v=18', 'js/puzzle-logic.js?v=18', 'js/puzzle-index.js?v=18', 'js/puzzle.js?v=18', 'js/controls.js?v=18', 'js/quizmode.js?v=18', 'js/ui.js?v=18', 'js/horgen.js?v=18', 'js/horgenmode.js?v=18',
+  'vendor/maplibre/maplibre-gl.css?v=18', 'vendor/maplibre/maplibre-gl.js?v=18',
+  'data/routes-ab.json?v=18', 'data/horgen.json?v=18', 'data/horgen-geo.json?v=18', 'data/horgen-poi.json?v=18', 'data/horgen-hausnummern.json?v=18', 'data/pairs.json?v=18', 'data/graph.json?v=18', 'data/noentry.json?v=18', 'data/regions.json?v=18', 'data/regions-zh.json?v=18', 'data/regions-zg.json?v=18', 'data/regions-sg.json?v=18', 'data/regions-sz.json?v=18', 'data/regions-ch.json?v=18',
 ];
 
 self.addEventListener('install', (e) => {
@@ -52,6 +52,10 @@ self.addEventListener('fetch', (e) => {
   if (url.hostname === 'tiles.openfreemap.org') {
     const isTile = /\.(pbf|png)$/.test(url.pathname) && /^\/(planet|natural_earth)\//.test(url.pathname);
     return e.respondWith(isTile ? tile(req, VTILES, MAX_VTILES) : networkFirst(req));   // Stil/TileJSON/Schriften: aktuell bevorzugen
+  }
+  // Puzzle-Gebiete (Bezirke von ZH/ZG/SZ): nur der gewaehlte Bezirk wird geladen und danach fuer offline gemerkt (je 5-45 KB gzip).
+  if (url.origin === location.origin && url.pathname.includes('/data/pz/')) {
+    return e.respondWith(caches.match(req).then((r) => r || fetch(req).then((res) => { if (res.ok) { const c = res.clone(); caches.open(SHELL).then((ch) => ch.put(req, c)); } return res; })));
   }
   if (url.origin !== location.origin) return; // alles andere (z. B. Nominatim) nie anfassen
   if (req.mode === 'navigate' || req.destination === 'document') return e.respondWith(page(req));
