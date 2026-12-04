@@ -127,6 +127,13 @@ export function formatTime(ms) {
 }
 
 
+/** Gemeinsame Angaben der Ortschafts-Puzzles (eine Datei, je Gemeinde ein Teil davon). */
+function ORTE(gemeinde, teile) {
+  return { file: 'data/regions-horgen-orte.json', kind: 'ortschaft', kindLabel: 'Ortschaften', calm: true, fitMax: 14,
+    credit: 'Ortschaften: swisstopo, Amtliches Ortschaftenverzeichnis (OGD) · Grenzen aus OSM (ODbL)',
+    intro: `${gemeinde}, aufgeteilt in die Ortschaften: ${teile}. Schau dir die Lage an, dann setze die Karte zusammen.` };
+}
+
 /** Verfuegbare Puzzle-Karten. Die JSON-Dateien werden erst beim Auswaehlen geladen. */
 export const MAPS = [
   { id: 'lerngebiet', title: 'Lerngebiet', file: 'data/regions.json', kind: 'region', kindLabel: 'Regionen',
@@ -141,7 +148,18 @@ export const MAPS = [
     intro: 'Kanton Schwyz, aufgeteilt in die 6 Bezirke. Schau dir die Lage an, dann setze die Karte zusammen.' },
   { id: 'ch', title: 'Schweiz – Kantone', file: 'data/regions-ch.json', kind: 'kanton', kindLabel: 'Kantone',
     intro: 'Die Schweiz mit ihren 26 Kantonen. Schau dir die Lage an, dann setze die Karte zusammen.' },
+  // Optional (Version 17): Bezirk Horgen. Die Ortschafts-Puzzles gehoeren zur Gruppe «orte» und erscheinen erst in einer zweiten Auswahl.
+  { id: 'horgen', title: 'Bezirk Horgen – Gemeinden', short: 'Bezirk Horgen', file: 'data/regions-horgen.json', kind: 'gemeinde', kindLabel: 'Gemeinden', calm: true,
+    credit: 'Gemeindegrenzen aus OSM (ODbL)',
+    intro: 'Der Bezirk Horgen mit seinen 9 Gemeinden, von Wädenswil bis Adliswil. Schau dir die Lage an, dann setze die Karte zusammen.' },
+  { id: 'orte-waedenswil', group: 'orte', title: 'Wädenswil', part: 'waedenswil', n: 4, ...ORTE('Wädenswil', 'Wädenswil, Au, Schönenberg und Hütten') },
+  { id: 'orte-horgen', group: 'orte', title: 'Horgen', part: 'horgen', n: 5, ...ORTE('Horgen', 'Horgen, Horgenberg, Hirzel, Sihlwald und Sihlbrugg') },
+  { id: 'orte-richterswil', group: 'orte', title: 'Richterswil', part: 'richterswil', n: 2, ...ORTE('Richterswil', 'Richterswil und Samstagern') },
+  { id: 'orte-thalwil', group: 'orte', title: 'Thalwil', part: 'thalwil', n: 2, ...ORTE('Thalwil', 'Thalwil und Gattikon') },
 ];
+export const GROUPS = { orte: { id: 'orte', label: 'Gemeinde → Orte …', pick: 'Gemeinde wählen' } };
+/** Gemeinden ohne Ortschafts-Puzzle (nur eine amtliche Ortschaft): ehrlich weggelassen, nichts erfunden. */
+export const ORTE_OHNE = ['adliswil', 'kilchberg', 'langnau', 'oberrieden', 'rueschlikon'];
 
 export function mapById(id) { return MAPS.find((m) => m.id === id) || MAPS[0]; }
 

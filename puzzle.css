@@ -136,3 +136,15 @@
   #pz-bar { min-height: 52px; padding-top: 2px; padding-bottom: 2px; }
   #pz-tray { width: min(220px, 32vw); }
 }
+
+/* Version 17: zweite Auswahl «Gemeinde → Ortschaften» (nur sichtbar, wenn gewaehlt), schlicht ueber der Karte */
+#pz-sub { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 1500; display: flex; }
+#pz-sub[hidden] { display: none !important; }
+#pz-sub .pz-pick { flex: 1 1 auto; }
+#pz-sub-select { width: 100%; min-height: 48px; font-size: 17px; font-weight: 700; border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; color: inherit; padding: 0 32px 0 12px; box-shadow: 0 2px 10px #0003; }
+@media (orientation: landscape) { #pz-sub { right: auto; width: min(340px, 42vw); left: max(10px, env(safe-area-inset-left)); top: 8px; } #puzzle .leaflet-top.leaflet-left { margin-top: 56px; } }
+#puzzle[data-sub="1"] .leaflet-top.leaflet-left { margin-top: 56px; }
+
+/* Bezirk/Ortschaften: Namensschilder sind breiter als kleine Teile, daher etwas mehr Luft in der Ablage */
+@media (orientation: portrait) { body[data-calm="1"] #pz-tray { gap: 52px; padding-left: 48px; padding-right: 48px; } }

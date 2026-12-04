@@ -3,8 +3,8 @@
 //
 // Routenformat (aus data/*.json, gebaut von tools/fetch-routes.mjs):
 //   { c: [lat,lng,lat,lng,...], st: [[meter, name, ref, typ, richtung, ausfahrt, entscheidung], ...], d: meter, t: sekunden }
-import { distanceM } from './geo.js?v=16';
-import { shuffle, makeOptions } from './quiz.js?v=16';
+import { distanceM } from './geo.js?v=17';
+import { shuffle, makeOptions } from './quiz.js?v=17';
 
 /** Basisgeschwindigkeit in m/s bei 1x (50 km/h). */
 export const BASE_SPEED = 50 / 3.6;

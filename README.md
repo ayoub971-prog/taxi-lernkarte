@@ -8,7 +8,9 @@ Live: <https://ayoub971-prog.github.io/taxi-lernkarte/>
 
 ## Funktionen
 
-> **Stand Version 16:** **Strassennamen und Hausnummern.** Die Namen der wichtigen Strassen stehen ab Zoom 14 öfter und grösser entlang der Linie. Ab Zoom 17 sieht man die Hausnummern (Anfangs- und Endnummer sind hervorgehoben). Im Filter «Horgen» gibt es den Schalter «Hausnummern» (standardmässig an). Daten aus OpenStreetMap (ODbL); nicht jede Nummer ist in OSM erfasst.
+> **Stand Version 17:** **Puzzle: Bezirk Horgen und Ortschaften (nur wenn du willst).** In `puzzle.html` gibt es zwei zusätzliche Einträge in der Kartenauswahl: «Bezirk Horgen» (9 Gemeinden als Teile) und «Gemeinde → Orte …». Der zweite Eintrag zeigt erst danach eine kleine Auswahl der Gemeinde: Wädenswil (4: Wädenswil, Au, Schönenberg, Hütten), Horgen (5: Horgen, Hirzel, Sihlwald, Horgenberg, Sihlbrugg), Richterswil (2: Richterswil, Samstagern), Thalwil (2: Thalwil, Gattikon). Ohne Wahl bleibt alles wie vorher. Ruhige Farben (6), grosse schwarze Namen auf weissem Schild. Gemeindegrenzen aus OSM (ODbL), Ortschaften aus dem amtlichen Ortschaftenverzeichnis von swisstopo (OGD, Quelle angeben). Adliswil, Kilchberg, Langnau a.A., Oberrieden und Rüschlikon haben nur eine amtliche Ortschaft und fehlen deshalb bei «Orte» (nichts erfunden).
+>
+> **Version 16:** **Strassennamen und Hausnummern.** Die Namen der wichtigen Strassen stehen ab Zoom 14 öfter und grösser entlang der Linie. Ab Zoom 17 sieht man die Hausnummern (Anfangs- und Endnummer sind hervorgehoben). Im Filter «Horgen» gibt es den Schalter «Hausnummern» (standardmässig an). Daten aus OpenStreetMap (ODbL); nicht jede Nummer ist in OSM erfasst.
 >
 > **Stand Version 15:** **Bezirk Horgen.** Unter «Üben» gibt es «Bezirk Horgen»: Liste je Gemeinde (Wädenswil zuerst), «Wo liegt X?», «In welcher Gemeinde …?», «Zeig mir die Strasse», «Horgen nach Hirzel: über welche Strasse?», mit Lernstand. Auf der Karte zeigt der Knopf «Horgen» (oben links) den Filter: wichtige Strassen als zarte Farblinien (ab Zoom 12, Name entlang der Linie, Antippen zeigt Gemeinde) und runde Abzeichen (H Spital, AH Altersheim, Bahnhof, Hotel, Gemeindehaus, P Polizei, Einkauf, Fähre, Schule) ab Zoom 14, ausgedünnt, mit Namen beim Antippen. Daten aus OpenStreetMap (ODbL), Korrekturen an der Lernliste stehen im Panel. (Version 14 ist für den Grenzen-Fix reserviert.)
 >
@@ -105,6 +107,10 @@ Eigene Orte (nur auf deinem Gerät) legst du in der App mit langem Drücken an �
 
 Hausnummern: `node tools/build-horgen-hausnummern.mjs` schreibt `data/horgen-hausnummern.json` (Overpass, ODbL). Die App selbst fragt nie Overpass. holt Strassen, Abzeichen-Orte und Ziele über Overpass (`overpass.openstreetmap.fr`) und schreibt `data/horgen.json`, `data/horgen-geo.json`, `data/horgen-poi.json`. Von Hand gepflegt wird `tools/horgen-spec.mjs` (Ziele, Strassen, Verbindungen, Korrekturen). Die App selbst fragt nie Overpass. Quelle: © OpenStreetMap-Mitwirkende, ODbL.
 
+## Puzzle-Daten Bezirk Horgen neu bauen (selten)
+
+`PC_DIR=/pfad/zu/node_modules/polygon-clipping node tools/build-puzzle-horgen.mjs` schreibt `data/regions-horgen.json` (9 Gemeinden, OSM admin_level 8 über Overpass, ODbL) und `data/regions-horgen-orte.json` (Ortschaften je Gemeinde: swisstopo «Amtliches Ortschaftenverzeichnis» über die geo.admin.ch-Identify-Schnittstelle, auf die OSM-Gemeindegrenze zugeschnitten). `polygon-clipping` ist nur Bauwerkzeug (`npm i polygon-clipping` in einem Wegwerf-Ordner), die App braucht es nicht. Regeln: nur echte Flächen; Gemeinden mit nur einer Ortschaft werden weggelassen (`ausgelassen`); Mini-Ortschaften (z. B. Sihlbrugg Station) werden mit dem Namensverwandten oder dem Nachbarn mit der längsten gemeinsamen Grenze vereint (steht in `hinweise`); Grenz-Ringe werden aus allen Ways mit mindestens 2 Punkten gebaut, ein offener Ring bricht den Bau ab. Die App fragt nie selber Overpass oder geo.admin.ch.
+
 ## Fahrverbot-Daten neu bauen (selten)
 
 `bash tools/fetch-noentry-raw.sh /pfad/osm-noentry` (6 Abfragen an Overpass mit 20 s Pause, nicht kürzen), dann `node tools/build-noentry.mjs /pfad/osm-noentry /pfad/osm-raw` → `data/noentry.json`. Danach Version erhöhen.
@@ -164,6 +170,7 @@ node tests/browser-view.mjs   # Fahrersicht (braucht Internet): Bearing = Headin
 node tests/browser-3d.mjs   # nur für die alte 3D-Ansicht mit Gebäuden (braucht Internet, öffnet die App mit ?3d=1)
 node tests/browser-map-layout.mjs  # Puzzle-Knopf, Horgen-Knopf/Filter und Zoom ohne Ueberlappung (braucht Internet fuer OSM-Kacheln)
 node tests/browser-horgen.mjs  # Bezirk Horgen: Panel, Filter, Abzeichen, Strassen, Quiz, Lernstand (braucht Internet fuer OSM-Kacheln)
+node tests/browser-puzzle-horgen.mjs  # Puzzle Bezirk Horgen + Ortschaften: Auswahl nur auf Wunsch, ruhige Farben, Namen lesbar, lösen, Layout Handy/Quer/iPad; Screenshots /workspace/taxi-shots/puzzle-horgen
 node tests/browser-puzzle.mjs  # Regionen-Puzzle: Karte, Mischen, Einrasten, Fertig (braucht Internet fuer OSM-Kacheln)
 node tests/browser-navi.mjs  # Navi-Look: Banner, Neuberechnung, Layout ohne Überdeckung (5 Grössen), Satellit 2D + Fahrersicht, Zentrieren (Fahrersicht/Satellit brauchen Internet)
 node tests/browser-ban.mjs   # Fahrverbot: Panel-Reihenfolge, «Selber steuern», Sperre (Text, Vibration, Punktabzug), Markierung in 2D und Fahrersicht (Fahrersicht braucht Internet)
@@ -173,6 +180,8 @@ python3 tests/webkit-smoke.py   # WebKit (Playwright): Fehler, Layout, Touch-Eig
 ## Lizenz und Quellen
 
 MIT-Lizenz (siehe `LICENSE`). Kartendaten © OpenStreetMap-Mitwirkende (ODbL, <https://www.openstreetmap.org/copyright>). Leaflet © Volodymyr Agafonkin (BSD-2-Clause). Routen: OSRM-Demo-Server auf OSM-Daten, einmalig abgerufen.
+
+**Puzzle Bezirk Horgen** (`data/regions-horgen.json`, `data/regions-horgen-orte.json`): Gemeindegrenzen © OpenStreetMap-Mitwirkende (ODbL). Ortschaften: Amtliches Ortschaftenverzeichnis © swisstopo (Open Government Data, freie Nutzung mit Quellenangabe, <https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste>), abgerufen am 04.12.2026 und an der OSM-Gemeindegrenze zugeschnitten (vereinfacht, daher keine amtliche Grenze). Der Quellenhinweis steht in der Puzzle-Karte.
 
 **3D-Karte – OpenFreeMap** (<https://openfreemap.org>): kostenlos, **ohne Schlüssel und ohne Konto**. Nutzungsbedingungen (Stand 14.10.2026, <https://openfreemap.org/tos/>): öffentlicher Dienst «as-is» ohne Garantie, kein automatisches Abgreifen von Daten, Offline-Downloads nur bis 3000 Kacheln/50 MB mit höchstens 4 parallelen Anfragen und eigenem User-Agent. Die App lädt **nur, was gerade angezeigt wird** (kein Vorab-Laden) und merkt sich höchstens 600 Dateien 7 Tage. Pflicht-Quellenangabe «OpenFreeMap © OpenMapTiles, Daten von OpenStreetMap» steht in der Karte. Der Dienst kann jederzeit eingestellt werden: dann bleibt die 2D-Karte. Eigene Hosting-Option: <https://github.com/hyperknot/openfreemap>. Vektordaten © OpenMapTiles (CC-BY 4.0) / OpenStreetMap-Mitwirkende (ODbL). MapLibre GL JS © MapLibre-Mitwirkende (BSD-3-Clause).
 

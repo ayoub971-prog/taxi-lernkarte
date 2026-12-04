@@ -86,15 +86,15 @@ await step('«Zum Puzzle machen» ist nicht verdeckt und startet per Touch den P
 
 await step('Jede Karte im Auswahlfeld lädt unter dem Service Worker', async () => {
   await ev(`{ const d = document.querySelector('#pz-done'); if (d) d.hidden = true; }`);
-  const maps = await ev(`return __puzzle.maps.map((m) => ({ id: m.id, n: null }))`);
-  assert.ok(maps.length >= 6, JSON.stringify(maps));
+  const maps = await ev(`return __puzzle.maps.map((m) => ({ id: m.id, group: m.group || null, n: m.n || null }))`);
+  assert.ok(maps.filter((m) => !m.group).length >= 7, JSON.stringify(maps));
   for (const m of maps) {
     await ev(`await __puzzle.select(${JSON.stringify(m.id)})`);
     await waitFor(`__puzzle.mapId === ${JSON.stringify(m.id)} && document.body.dataset.mode === "map"`, 20000);
-    const info = await ev(`return { id: __puzzle.mapId, n: __puzzle.regions.length, sel: document.querySelector('#pz-map-select').value }`);
+    const info = await ev(`return { id: __puzzle.mapId, n: __puzzle.regions.length, sel: document.querySelector('#pz-map-select').value, sub: document.querySelector('#pz-sub-select').value, subHidden: document.querySelector('#pz-sub').hidden }`);
     assert.equal(info.id, m.id);
-    assert.equal(info.sel, m.id);
-    assert.ok(info.n >= 6, JSON.stringify(info));
+    if (m.group) { assert.equal(info.sel, 'group:' + m.group); assert.equal(info.sub, m.id); assert.equal(info.subHidden, false); assert.equal(info.n, m.n); }
+    else { assert.equal(info.sel, m.id); assert.equal(info.subHidden, true); assert.ok(info.n >= 6, JSON.stringify(info)); }
   }
 });
 
