@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <title>Training (Test) – Taxi-Lernkarte</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#b71c1c">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="Testseite Training: Orte, Strassen und Hausnummern im Bezirk Horgen üben. Lernhilfe, kein Navi.">
+  <link rel="icon" href="icons/icon.svg?v=19" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=19">
+  <link rel="stylesheet" href="styles.css?v=19">
+  <link rel="stylesheet" href="training.css?v=19">
+</head>
+<body id="training" data-view="start" data-level="leicht">
+  <header id="tr-bar">
+    <a href="index.html" class="btn" id="tr-back">← Zurück</a>
+    <h1 id="tr-title">Training <small>Test</small></h1>
+    <span id="tr-count" hidden>1/10</span>
+    <button id="tr-home" class="btn" type="button" hidden>✕ Ende</button>
+  </header>
+
+  <main id="tr-main">
+    <section id="tr-start" aria-label="Übersicht">
+      <p class="tr-note">🧪 <b>Testseite.</b> Lernhilfe, kein Navi. Dein Lernstand für diese Seite bleibt nur auf diesem Gerät.</p>
+
+      <div class="tr-card" id="tr-hero">
+        <p class="tr-big"><b id="tr-sicher">0</b> von <b id="tr-total">0</b> Orten sicher</p>
+        <div class="tr-barline" aria-hidden="true"><span id="tr-barfill"></span></div>
+        <p class="tr-small" id="tr-more"></p>
+      </div>
+
+      <h2 class="tr-h">Was üben?</h2>
+      <div class="tr-seg" id="tr-theme" role="group" aria-label="Thema">
+        <button type="button" data-theme="orte">📍 Orte</button>
+        <button type="button" data-theme="strassen">🛣️ Strassen</button>
+        <button type="button" data-theme="haus">🏠 Haus&shy;nummern</button>
+        <button type="button" data-theme="alles">🔀 Gemischt</button>
+      </div>
+
+      <button id="tr-go" class="btn primary tr-go" type="button">▶ Heute üben<small id="tr-go-sub">10 Fragen</small></button>
+
+      <h2 class="tr-h">Schwierigkeit</h2>
+      <div class="tr-seg" id="tr-level" role="group" aria-label="Schwierigkeit">
+        <button type="button" data-level="leicht">Leicht</button>
+        <button type="button" data-level="mittel">Mittel</button>
+        <button type="button" data-level="schwer">Schwer</button>
+      </div>
+      <p class="tr-small" id="tr-level-text"></p>
+
+      <button id="tr-learn" class="btn tr-wide" type="button">🗺️ Lernkarte ansehen</button>
+
+      <h2 class="tr-h">Gemeinden <small>antippen = nur diese üben</small></h2>
+      <ul id="tr-gems" class="tr-gems"></ul>
+
+      <p class="tr-small tr-src">Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL) · Luftbild © <a href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste" target="_blank" rel="noopener">swisstopo</a>.
+        Orte, Strassen und Hausnummern stammen aus OpenStreetMap und sind nicht überall vollständig: bitte mit echten Fahrten gegenprüfen.
+        Diese Seite ist eine Lernhilfe und kein Navi.</p>
+    </section>
+
+    <section id="tr-play" hidden aria-label="Üben">
+      <div id="tr-q" aria-live="polite"><p id="tr-q-text"></p><p id="tr-q-sub"></p></div>
+      <div id="tr-mapwrap">
+        <div id="tr-map" role="application" aria-label="Karte"></div>
+        <button id="tr-sat" class="btn tr-sat" type="button" aria-pressed="false"><b>🛰️</b><span>Luftbild</span></button>
+        <button id="tr-fit" class="btn tr-fit" type="button" aria-label="Ganze Gegend zeigen">⤢</button>
+      </div>
+      <div id="tr-ans"></div>
+    </section>
+  </main>
+
+  <script src="vendor/leaflet/leaflet.js?v=19"></script>
+  <script type="module" src="js/training.js?v=19"></script>
+</body>
+</html>

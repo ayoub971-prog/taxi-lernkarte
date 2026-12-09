@@ -1,0 +1,92 @@
+/* Trainings-Seite (Test). Grosse Schrift, Knoepfe mindestens 48 px, viel Kartenflaeche. */
+html, body#training { height: 100%; margin: 0; }
+#training { display: flex; flex-direction: column; height: 100dvh; font-size: 18px; background: var(--bg); color: var(--ink); overflow: hidden; }
+#training .btn { min-height: 52px; font-size: 18px; }
+#tr-bar { display: flex; align-items: center; gap: 8px; padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px; background: #fff; border-bottom: 1px solid var(--line); flex: none; }
+#tr-bar h1 { flex: 1; margin: 0; font-size: 21px; }
+#tr-bar h1 small { font-size: 13px; background: #fff3cd; color: #7a5a00; border-radius: 8px; padding: 2px 7px; vertical-align: middle; }
+#tr-count { font-weight: 800; font-size: 20px; padding: 0 6px; }
+#training[data-view="play"] #tr-title, #training[data-view="karte"] #tr-title { font-size: 0; }
+#training[data-view="play"] #tr-title small, #training[data-view="karte"] #tr-title small { display: none; }
+#tr-main { flex: 1; min-height: 0; display: flex; }
+#tr-start { flex: 1; overflow-y: auto; padding: 12px 14px calc(24px + env(safe-area-inset-bottom, 0px)); max-width: 720px; margin: 0 auto; box-sizing: border-box; }
+.tr-note { background: #fff8e1; border: 1px solid #f3d27a; border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-size: 16px; }
+.tr-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.tr-big { font-size: 24px; margin: 0 0 10px; }
+.tr-big b { font-size: 30px; }
+.tr-barline { height: 16px; border-radius: 8px; background: #e7ebee; overflow: hidden; }
+.tr-barline span { display: block; height: 100%; width: 0; background: var(--green); transition: width .4s; }
+.tr-small { font-size: 15px; color: var(--muted); margin: 8px 0 0; }
+.tr-h { font-size: 19px; margin: 18px 0 8px; }
+.tr-h small { font-weight: 400; font-size: 14px; color: var(--muted); }
+.tr-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
+.tr-seg button { min-height: 56px; font-size: 17px; font-weight: 700; border-radius: 12px; border: 2px solid #b9c1c8; background: #fff; color: var(--ink); padding: 4px; line-height: 1.15; }
+.tr-seg button[aria-pressed="true"] { background: var(--blue); border-color: #0d47a1; color: #fff; }
+#tr-theme { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 560px) { #tr-theme { grid-template-columns: repeat(4, 1fr); } }
+#training .tr-go { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 76px; margin: 16px 0 4px; font-size: 24px; border-radius: 16px; }
+.tr-go small { font-size: 15px; font-weight: 500; opacity: .92; }
+#training .tr-wide { display: block; width: 100%; margin-top: 14px; min-height: 58px; }
+.tr-gems { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.tr-gems button { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 18px; text-align: left; color: var(--ink); }
+.tr-gems .nm { flex: 1; font-weight: 700; }
+.tr-gems .pc { font-weight: 800; min-width: 3.2em; text-align: right; }
+.tr-gems .ct { font-size: 14px; color: var(--muted); }
+.amp { width: 20px; height: 20px; border-radius: 50%; flex: none; border: 2px solid rgba(0,0,0,.15); }
+.amp.rot { background: #d32f2f; } .amp.gelb { background: #fbc02d; } .amp.gruen { background: #388e3c; }
+.tr-src { margin-top: 18px; font-size: 13px; }
+
+/* Ueben: Frage oben, Karte in der Mitte (so gross wie moeglich), Antworten unten */
+#tr-play { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#tr-q { flex: none; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+#tr-q-text { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; }
+#tr-q-sub { margin: 2px 0 0; font-size: 15px; color: var(--muted); }
+#tr-q-sub:empty { display: none; }
+#tr-mapwrap { position: relative; flex: 1; min-height: 160px; }
+#tr-map { position: absolute; inset: 0; background: #dfe6ea; }
+#training .tr-sat, #training .tr-fit { position: absolute; z-index: 500; right: 10px; min-width: 56px; min-height: 56px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.tr-sat { top: 10px; } .tr-sat b { font-size: 22px; } .tr-sat span { font-size: 11px; }
+#training .tr-fit { top: 74px; font-size: 26px; }
+.tr-sat[aria-pressed="true"] { background: #e3effc; }
+.tr-sat:disabled { opacity: 1; background: #e3effc; }
+#tr-ans { flex: none; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); background: #fff; border-top: 1px solid var(--line); }
+#tr-ans:empty { display: none; }
+.tr-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tr-opts button { min-height: 64px; font-size: 18px; font-weight: 700; border-radius: 12px; border: 2px solid #b9c1c8; background: #fff; color: var(--ink); padding: 6px 8px; line-height: 1.2; }
+.tr-opts button.right { background: #e3f4e4; border-color: #2e7d32; }
+.tr-opts button.wrong { background: #fde8e8; border-color: #c62828; }
+.tr-fb { border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; font-size: 18px; }
+.tr-fb.ok { background: #e3f4e4; border: 2px solid #2e7d32; }
+.tr-fb.bad { background: #fde8e8; border: 2px solid #c62828; }
+.tr-fb b.t { display: block; font-size: 22px; }
+.tr-fb small { display: block; font-size: 15px; color: var(--muted); margin-top: 2px; }
+#training .tr-next { display: block; width: 100%; min-height: 60px; font-size: 21px; }
+.tr-tap { font-size: 16px; color: var(--muted); text-align: center; margin: 4px 0; }
+.tr-done h2 { margin: 4px 0; font-size: 26px; }
+.tr-done ul { margin: 6px 0 10px; padding-left: 22px; font-size: 16px; max-height: 22vh; overflow: auto; }
+.tr-done .btn { display: block; width: 100%; margin: 6px 0; min-height: 58px; }
+
+/* Karte: Gemeindenamen, Ringe */
+.tr-lbl { background: none; border: 0; overflow: visible; }
+.tr-lbl span { display: inline-block; transform: translate(-50%, -50%); font-weight: 800; font-size: 15px; color: #1d232a; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; white-space: nowrap; }
+.tr-pop { font-size: 17px; line-height: 1.35; }
+.tr-pop b { font-size: 19px; }
+.leaflet-container .leaflet-control-attribution { font-size: 12px; }
+.leaflet-touch .leaflet-bar a { width: 48px; height: 48px; line-height: 48px; font-size: 24px; }
+
+/* Querformat (Handy quer): Frage und Antworten links, Karte rechts */
+@media (orientation: landscape) and (max-height: 600px) {
+  #training { font-size: 17px; }
+  #tr-bar { padding-top: 4px; padding-bottom: 4px; padding-left: calc(10px + env(safe-area-inset-left, 0px)); }
+  #training #tr-bar .btn { min-height: 48px; }
+  #tr-play { display: grid; grid-template-columns: minmax(260px, 40%) 1fr; grid-template-rows: auto 1fr; }
+  #tr-q { grid-column: 1; grid-row: 1; border-bottom: 0; padding-left: calc(12px + env(safe-area-inset-left, 0px)); }
+  #tr-q-text { font-size: 20px; }
+  #tr-ans { grid-column: 1; grid-row: 2; border-top: 0; overflow: auto; display: block; padding-left: calc(10px + env(safe-area-inset-left, 0px)); }
+  #tr-ans:empty { display: block; }
+  #tr-mapwrap { grid-column: 2; grid-row: 1 / span 2; }
+  .tr-opts { grid-template-columns: 1fr 1fr; }
+  .tr-opts button { min-height: 56px; font-size: 16px; }
+  .tr-fb b.t { font-size: 19px; }
+  #tr-start { max-width: 900px; }
+}

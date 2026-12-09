@@ -30,6 +30,8 @@ const ASSETS = [
   'js/drive.js?v=19', 'js/drivemode.js?v=19', 'js/map3d.js?v=19', 'js/labels.js?v=19', 'js/game.js?v=19', 'js/gamemode.js?v=19', 'js/overview.js?v=19', 'js/zoomctl.js?v=19', 'js/restrict.js?v=19', 'js/navi.js?v=19', 'js/sat.js?v=19', 'js/puzzle-logic.js?v=19', 'js/puzzle-index.js?v=19', 'js/puzzle.js?v=19', 'js/controls.js?v=19', 'js/quizmode.js?v=19', 'js/ui.js?v=19', 'js/horgen.js?v=19', 'js/horgenmode.js?v=19',
   'vendor/maplibre/maplibre-gl.css?v=19', 'vendor/maplibre/maplibre-gl.js?v=19',
   'data/routes-ab.json?v=19', 'data/horgen.json?v=19', 'data/horgen-geo.json?v=19', 'data/horgen-poi.json?v=19', 'data/horgen-hausnummern.json?v=19', 'data/pairs.json?v=19', 'data/graph.json?v=19', 'data/noentry.json?v=19', 'data/regions.json?v=19', 'data/regions-zh.json?v=19', 'data/regions-zg.json?v=19', 'data/regions-sg.json?v=19', 'data/regions-sz.json?v=19', 'data/regions-ch.json?v=19',
+  // Testseite Training (training.html): nur ergaenzt
+  'training.html', 'training.css?v=19', 'js/training.js?v=19', 'js/training-logic.js?v=19',
 ];
 
 self.addEventListener('install', (e) => {
@@ -65,6 +67,7 @@ self.addEventListener('fetch', (e) => {
 /** Welche HTML-Seite gehört zu dieser Navigation? */
 function shellName(req) {
   const path = new URL(req.url).pathname;
+  if (/(?:^|\/)training\.html$/.test(path)) return 'training.html';   // Testseite Training: eigene Seite, nie index.html ueberschreiben
   return /(?:^|\/)puzzle\.html$/.test(path) ? 'puzzle.html' : 'index.html';
 }
 
