@@ -19,11 +19,6 @@ export const GELERNT_BOX = MAX_BOX;
 export const SESSION_N = 10;
 export const LEVELS = ['leicht', 'mittel', 'schwer'];
 export const THEMES = { orte: 'Orte', strassen: 'Strassen', haus: 'Hausnummern', alles: 'Gemischt' };
-/** Luftbild statt Strassenkarte erzwingen, damit die Karte die Antwort nicht verraet (OSM-Karte zeigt Orts- und Strassennamen). */
-export function needsSat(level, type) {
-  if (level === 'schwer' || type === 'welcher') return true;
-  return level === 'mittel' && (type === 'str' || type === 'haus');
-}
 /** Treffer-Radien (Meter) beim Tippen. */
 export const HIT = { str: 80, haus: 100, wo: 0 };
 export const SNAP_PX = 34;
@@ -184,3 +179,42 @@ export function mainRing(rings) {
   for (const r of rings) { let a = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) a += r[j][0] * r[i][1] - r[i][0] * r[j][1]; if (Math.abs(a) > ba) { ba = Math.abs(a); best = r; } }
   return best;
 }
+
+// ---------------------------------------------------------------- Namen auf der Karte
+/** Kurzer Kartentext: «Wädenswil (Bahnhof)» -> «Wädenswil Bhf». */
+export const shortName = (name) => String(name).replace(/\s*\(Bahnhof\)/, ' Bhf');
+/** Gedraenge: wichtige Typen zuerst (kleiner = wichtiger). */
+export const TYPE_PRIO = { Spital: 1, Bahnhof: 2, Hafen: 3, Ort: 3, Platz: 3, Amt: 4, Einkauf: 5 };
+export const labelSize = (text) => ({ w: Math.round(String(text).length * 8.2 + 14), h: 24 });
+const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/**
+ * Beschriftungen ohne Ueberdeckung platzieren. items = [{id, x, y, text, prio, force?}] (Bildschirmpunkte),
+ * obstacles = [{x, y, w, h, id?}] (Boxen: Punkte, Gemeindenamen). Probiert rechts, links, oben, unten vom Punkt.
+ * Wichtige zuerst (prio klein). Wer nirgends frei Platz hat, bleibt weg (erscheint beim Zoomen), ausser force (gefragtes Ziel).
+ * Gibt [{id, box:{x,y,w,h}}] zurueck.
+ */
+export function placeLabels(items, obstacles, size, gap = 12) {
+  const placed = [], out = [];
+  const inside = (b) => b.x >= 2 && b.y >= 2 && b.x + b.w <= size.w - 2 && b.y + b.h <= size.h - 2;
+  for (const it of [...items].sort((a, b) => (a.prio ?? 9) - (b.prio ?? 9))) {
+    const { w, h } = labelSize(it.text);
+    const cands = [
+      { x: it.x + gap, y: it.y - h / 2 }, { x: it.x - gap - w, y: it.y - h / 2 },
+      { x: it.x - w / 2, y: it.y - gap - h }, { x: it.x - w / 2, y: it.y + gap },
+    ].map((c) => ({ ...c, w, h }));
+    const free = (b) => inside(b) && !placed.some((p) => hit(p, b)) && !obstacles.some((o) => o.id !== it.id && hit(o, b));
+    let box = cands.find(free);
+    if (!box && it.force) box = cands.find((b) => inside(b) && !placed.some((p) => hit(p, b))) || cands.find(inside) || cands[0];
+    if (!box) continue;
+    placed.push(box); out.push({ id: it.id, box });
+  }
+  return out;
+}
+/** Die n naechsten Orte (Luftlinie) zu einem Ort, ohne ihn selbst. */
+export function nearestOrte(orte, it, n = 5, maxM = 3000) {
+  return orte.filter((o) => o.key !== it.key).map((o) => ({ o, d: distM([o.p.lat, o.p.lng], [it.p.lat, it.p.lng]) }))
+    .filter((x) => x.d <= maxM).sort((a, b) => a.d - b.d).slice(0, n).map((x) => x.o);
+}
+/** Hintergrundkarte: Luftbild (ohne Beschriftung) erzwingen? Leicht darf die beschriftete Karte als Hilfe nutzen (ausser bei «Welcher Ort ist markiert?», da stuende der Name daneben). */
+export function needsSat(level, type) { return level !== 'leicht' || type === 'welcher'; }

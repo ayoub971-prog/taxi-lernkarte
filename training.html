@@ -21,14 +21,23 @@
   </header>
 
   <main id="tr-main">
-    <section id="tr-start" aria-label="Übersicht">
-      <p class="tr-note">🧪 <b>Testseite.</b> Lernhilfe, kein Navi. Dein Lernstand für diese Seite bleibt nur auf diesem Gerät.</p>
+    <div id="tr-q" aria-live="polite"><p id="tr-q-text"></p><p id="tr-q-sub"></p></div>
+    <div id="tr-mapwrap">
+      <div id="tr-map" role="application" aria-label="Karte"></div>
+      <button id="tr-sat" class="btn tr-sat" type="button" aria-pressed="false"><b>🛰️</b><span>Luftbild</span></button>
+      <button id="tr-big" class="btn tr-big-btn" type="button" aria-pressed="false" aria-label="Karte gross oder Menü zeigen"><b>⛶</b><span>Gross</span></button>
+      <button id="tr-fit" class="btn tr-fit" type="button" aria-label="Ganze Gegend zeigen">⤢</button>
+    </div>
+    <div id="tr-ans"></div>
 
+    <section id="tr-start" aria-label="Übersicht">
       <div class="tr-card" id="tr-hero">
         <p class="tr-big"><b id="tr-sicher">0</b> von <b id="tr-total">0</b> Orten sicher</p>
         <div class="tr-barline" aria-hidden="true"><span id="tr-barfill"></span></div>
         <p class="tr-small" id="tr-more"></p>
       </div>
+
+      <button id="tr-go" class="btn primary tr-go" type="button">▶ Heute üben<small id="tr-go-sub">10 Fragen</small></button>
 
       <h2 class="tr-h">Was üben?</h2>
       <div class="tr-seg" id="tr-theme" role="group" aria-label="Thema">
@@ -38,8 +47,6 @@
         <button type="button" data-theme="alles">🔀 Gemischt</button>
       </div>
 
-      <button id="tr-go" class="btn primary tr-go" type="button">▶ Heute üben<small id="tr-go-sub">10 Fragen</small></button>
-
       <h2 class="tr-h">Schwierigkeit</h2>
       <div class="tr-seg" id="tr-level" role="group" aria-label="Schwierigkeit">
         <button type="button" data-level="leicht">Leicht</button>
@@ -48,24 +55,13 @@
       </div>
       <p class="tr-small" id="tr-level-text"></p>
 
-      <button id="tr-learn" class="btn tr-wide" type="button">🗺️ Lernkarte ansehen</button>
-
       <h2 class="tr-h">Gemeinden <small>antippen = nur diese üben</small></h2>
       <ul id="tr-gems" class="tr-gems"></ul>
 
+      <p class="tr-note">🧪 <b>Testseite.</b> Lernhilfe, kein Navi. Dein Lernstand für diese Seite bleibt nur auf diesem Gerät.</p>
       <p class="tr-small tr-src">Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL) · Luftbild © <a href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste" target="_blank" rel="noopener">swisstopo</a>.
         Orte, Strassen und Hausnummern stammen aus OpenStreetMap und sind nicht überall vollständig: bitte mit echten Fahrten gegenprüfen.
         Diese Seite ist eine Lernhilfe und kein Navi.</p>
-    </section>
-
-    <section id="tr-play" hidden aria-label="Üben">
-      <div id="tr-q" aria-live="polite"><p id="tr-q-text"></p><p id="tr-q-sub"></p></div>
-      <div id="tr-mapwrap">
-        <div id="tr-map" role="application" aria-label="Karte"></div>
-        <button id="tr-sat" class="btn tr-sat" type="button" aria-pressed="false"><b>🛰️</b><span>Luftbild</span></button>
-        <button id="tr-fit" class="btn tr-fit" type="button" aria-label="Ganze Gegend zeigen">⤢</button>
-      </div>
-      <div id="tr-ans"></div>
     </section>
   </main>
 

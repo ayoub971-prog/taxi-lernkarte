@@ -132,3 +132,41 @@ test('Seite: Lernhilfe-Hinweis, Quellen, Leaflet lokal, Satellit ueber SAT_URL, 
   assert.match(sw, /training\\\.html\$\/\.test\(path\)\) return 'training\.html'/);
   assert.match(read('tools/bump-version.mjs'), /'training\.html', 'training\.css'/);
 });
+
+test('Namen auf der Karte: keine Ueberdeckung, wichtige zuerst, gefragtes Ziel immer', () => {
+  const size = { w: 400, h: 300 };
+  const items = Array.from({ length: 30 }, (_, i) => ({ id: 'a' + i, x: 40 + (i % 6) * 60, y: 40 + Math.floor(i / 6) * 50, text: 'Ort ' + i, prio: i % 5 }));
+  const pl = T.placeLabels(items, [], size);
+  assert.ok(pl.length > 3 && pl.length <= 30);
+  for (let i = 0; i < pl.length; i++) for (let j = i + 1; j < pl.length; j++) {
+    const a = pl[i].box, b = pl[j].box;
+    assert.ok(!(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h), 'Ueberdeckung ' + pl[i].id + ' ' + pl[j].id);
+  }
+  for (const p of pl) assert.ok(p.box.x >= 0 && p.box.y >= 0 && p.box.x + p.box.w <= size.w && p.box.y + p.box.h <= size.h);
+  // dichter Haufen: wichtigster zuerst, force bleibt auch ohne Platz
+  const heap = [{ id: 'x', x: 200, y: 150, text: 'Spital', prio: 1 }, { id: 'y', x: 201, y: 150, text: 'Bahnhof', prio: 2 }, { id: 'z', x: 202, y: 151, text: 'Gefragt', prio: 0, force: true }];
+  const hp = T.placeLabels(heap, [], size);
+  assert.equal(hp[0].id, 'z'); assert.ok(hp.some((p) => p.id === 'x'));
+  const tiny = T.placeLabels([{ id: 'f', x: 5, y: 5, text: 'Sehr langer Name am Rand', prio: 0, force: true }], [], { w: 100, h: 60 });
+  assert.equal(tiny.length, 1);
+  // Hindernisse (z. B. Gemeindenamen) werden gemieden
+  const ob = T.placeLabels([{ id: 'o', x: 100, y: 100, text: 'Ort', prio: 1 }], [{ x: 105, y: 88, w: 120, h: 24 }], size);
+  assert.ok(ob.length === 0 || !(ob[0].box.x < 225 && 105 < ob[0].box.x + ob[0].box.w && ob[0].box.y < 112 && 88 < ob[0].box.y + ob[0].box.h));
+});
+
+test('Namen: Kurztext, Nachbarn, Luftbild-Regel je Stufe', () => {
+  assert.equal(T.shortName('Wädenswil (Bahnhof)'), 'Wädenswil Bhf'); assert.equal(T.shortName('Schloss Wädenswil'), 'Schloss Wädenswil');
+  const o = items.orte.find((x) => x.p.name === 'Wädenswil (Bahnhof)');
+  const near = T.nearestOrte(items.orte, o, 5);
+  assert.equal(near.length, 5); assert.ok(!near.some((n) => n.key === o.key));
+  const d = (n) => T.dist(n.p, o.p); for (let i = 1; i < near.length; i++) assert.ok(d(near[i]) >= d(near[i - 1]));
+  assert.equal(T.nearestOrte(items.orte, o, 0).length, 0);
+  assert.equal(T.needsSat('leicht', 'wo'), false); assert.equal(T.needsSat('leicht', 'welcher'), true);
+  assert.equal(T.needsSat('mittel', 'wo'), true); assert.equal(T.needsSat('schwer', 'str'), true);
+});
+
+test('Seite: Startkarte mit Namen, Namen werden bei jeder Frage ausgeblendet', () => {
+  const js = read('js/training.js');
+  assert.match(js, /setLabels\(null\)/); assert.match(js, /setLabels\(answerLabels\(\)\)/); assert.match(js, /Alle Ziele mit Namen/);
+  assert.match(js, /gemFocus/);
+});
