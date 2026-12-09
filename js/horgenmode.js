@@ -1,18 +1,18 @@
 // Lernset «Bezirk Horgen» in der App: Gemeinde-Liste, Abzeichen und hervorgehobene Strassen auf der Karte, Quiz.
 // Logik ohne Browser: horgen.js. Daten: data/horgen*.json (© OpenStreetMap-Mitwirkende, ODbL).
 // Nutzt vorhandene Bausteine: Pins (renderMarkers), Quiz-Karte und Wo-/Name-Quiz (quizmode.js), Lernstand (progress.js, localStorage).
-import { PLACES } from './places.js?v=19';
-import { distanceM, formatDistance } from './geo.js?v=19';
-import * as progress from './progress.js?v=19';
-import { shuffle } from './quiz.js?v=19';
-import * as H from './horgen.js?v=19';
-import { $, el, toast } from './ui.js?v=19';
+import { PLACES } from './places.js?v=20';
+import { distanceM, formatDistance } from './geo.js?v=20';
+import * as progress from './progress.js?v=20';
+import { shuffle } from './quiz.js?v=20';
+import * as H from './horgen.js?v=20';
+import { $, el, toast } from './ui.js?v=20';
 
 export function initHorgen(ctx) {
   const { L, map, store } = ctx;
   let data = null, set = null, geo = null, poi = null, houses = null, houseAt = null;
   const gemIdx = {};
-  const ready = fetch('data/horgen.json?v=19').then((r) => r.json()).then((d) => {
+  const ready = fetch('data/horgen.json?v=20').then((r) => r.json()).then((d) => {
     data = d; set = H.buildSet(d, PLACES);
     d.gemeinden.forEach((g, i) => { gemIdx[g.id] = i; });
     d.strassen.forEach((s) => { s.color = H.streetColor(gemIdx[s.gem], d.strassen.filter((x) => x.gem === s.gem).indexOf(s)); });
@@ -20,9 +20,9 @@ export function initHorgen(ctx) {
     renderFilter();
   }).catch(() => { /* ohne Daten bleibt der Rest der App unveraendert */ });
   let geoP = null, poiP = null, houseP = null;
-  const loadGeo = () => (geoP ??= fetch('data/horgen-geo.json?v=19').then((r) => r.json()).then((g) => { geo = g; }).catch(() => { geoP = null; }));
-  const loadPoi = () => (poiP ??= fetch('data/horgen-poi.json?v=19').then((r) => r.json()).then((g) => { poi = g.poi; }).catch(() => { poiP = null; }));
-  const loadHouses = () => (houseP ??= fetch('data/horgen-hausnummern.json?v=19').then((r) => r.json()).then((g) => { houses = H.unpackHouses(g); houseAt = H.houseIndex(houses); }).catch(() => { houseP = null; }));
+  const loadGeo = () => (geoP ??= fetch('data/horgen-geo.json?v=20').then((r) => r.json()).then((g) => { geo = g; }).catch(() => { geoP = null; }));
+  const loadPoi = () => (poiP ??= fetch('data/horgen-poi.json?v=20').then((r) => r.json()).then((g) => { poi = g.poi; }).catch(() => { poiP = null; }));
+  const loadHouses = () => (houseP ??= fetch('data/horgen-hausnummern.json?v=20').then((r) => r.json()).then((g) => { houses = H.unpackHouses(g); houseAt = H.houseIndex(houses); }).catch(() => { houseP = null; }));
 
   // ------------------------------------------------------------ Einstellungen (localStorage ueber store)
   const cfg = () => store.state.settings;
