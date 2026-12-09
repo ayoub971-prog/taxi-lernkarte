@@ -4,7 +4,7 @@ html, body#training { height: 100%; margin: 0; }
 #training .btn { min-height: 52px; font-size: 18px; }
 #tr-bar { display: flex; align-items: center; gap: 8px; padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px; background: #fff; border-bottom: 1px solid var(--line); flex: none; }
 #tr-bar h1 { flex: 1; margin: 0; font-size: 21px; }
-#tr-bar h1 small { font-size: 13px; background: #fff3cd; color: #7a5a00; border-radius: 8px; padding: 2px 7px; vertical-align: middle; }
+#tr-bar h1 small { font-size: 13px; background: #ffe0dc; color: #8a1c14; border-radius: 8px; padding: 2px 7px; vertical-align: middle; }
 #tr-count { font-weight: 800; font-size: 20px; padding: 0 6px; }
 #training[data-view="play"] #tr-title { font-size: 0; }
 #training[data-view="play"] #tr-title small { display: none; }

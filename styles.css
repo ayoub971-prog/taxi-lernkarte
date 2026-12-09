@@ -533,3 +533,8 @@ a.btn { text-decoration: none; }
 #hg-kor ul { padding-left: 18px; font-size: 14px; } #hg-kor li { margin: 0 0 8px; }
 /* Querformat / flaches iPad: Filter rechts neben der Zoom-Leiste, damit + und − frei bleiben */
 @media (max-height: 800px) { #horgen-filter { left: 62px; max-height: calc(100vh - 140px); } }
+
+/* Neuheiten: grosser Einstieg oben in Ueben und Mehr (Knopf mindestens 48 px, hier 64 px) */
+.card.neu-card { border: 2px solid var(--red); background: #fff8f7; }
+.btn.neu-btn { min-height: 64px; font-size: 22px; font-weight: 800; text-align: center; display: flex; align-items: center; justify-content: center; margin: 0 0 8px; }
+.neu-hint { font-size: 17px; color: var(--ink); margin: 6px 0 2px; }
