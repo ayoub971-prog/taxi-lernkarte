@@ -145,6 +145,10 @@ a.tool { text-decoration: none; color: inherit; box-sizing: border-box; }
 #quiz-card .opt.chosen { background: #e3f2fd; border-color: var(--blue); }
 #quiz-card .opt.wrong { background: #ffcdd2; border-color: var(--red); }
 #quiz-card ol { margin: 4px 0; padding-left: 20px; font-size: 15px; }
+/* Fokus im alten Quiz: waehrend einer Quiz-Runde (auch Horgen-Quiz, Pruefungsaufgabe) ist die untere Leiste ausgeblendet,
+   damit die Karte groesser ist. Beenden steht in der Quiz-Karte. Nach «Beenden»/«Fertig» ist die Leiste wieder da. */
+#app[data-mode="quiz"] #nav { display: none; }
+#app[data-mode="quiz"] #quiz-card { padding-bottom: calc(6px + var(--safe-b)); }
 
 /* ---------- Dialoge ---------- */
 dialog { border: 0; border-radius: 16px; padding: 18px; width: min(92vw, 420px); box-shadow: 0 8px 40px #0007; }

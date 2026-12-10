@@ -253,6 +253,7 @@ await step('Quiz «Wo ist …?» auf der Karte (Bezirk Horgen), Lernstand wird g
     await click('#quiz-card .btn.primary'); await sleep(300);
   }
   const k = await progressKeys(); assert.ok(k.length >= 3); assert.ok(await ev(`return ${T}.horgen.poolFor('horgen').some((p) => ${JSON.stringify(k)}.includes(p.id))`));
+  await ev(`${T}.quiz.stop()`);   // Fokus: untere Leiste ist waehrend der Quiz-Runde ausgeblendet -> Runde zuerst beenden
 });
 
 await step('Quiz «Welcher Ort?» im Bezirk: Optionen nur aus dem Bezirk', async () => {

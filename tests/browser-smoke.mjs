@@ -212,6 +212,9 @@ async function main() {
     await ev(`document.querySelector('#quiz-stufe').value = 'alle'; document.querySelector('#quiz-count').value = '5'`);
     await click('#q-name'); await waitFor('document.querySelectorAll("#quiz-card .opt").length === 4');
     await shot('14-name-frage');
+    // Fokus im alten Quiz: untere Leiste waehrend der Runde ausgeblendet, «Beenden» mind. 48 px
+    const fz = await ev(`const b = document.querySelector('#quiz-card .qhead .btn').getBoundingClientRect(); return { nav: getComputedStyle(document.querySelector('#nav')).display, bh: b.height };`);
+    assert.equal(fz.nav, 'none', 'Untere Leiste im Quiz ausgeblendet'); assert.ok(fz.bh >= 48, 'Beenden mind. 48 px: ' + fz.bh);
     let id = await ev(`return __taxi.quiz.state().q.items[0].place.id`);
     await click(`#quiz-card .opt[data-id="${id}"]`);
     assert.match(await ev(`return document.querySelector('#quiz-card .qfb').textContent`), /Richtig!/);
@@ -223,6 +226,7 @@ async function main() {
     await shot('15-name-falsch');
     await click('#quiz-card .btn.primary'); // weiter
     await clickText('#quiz-card .btn', 'Beenden'); await waitFor('document.querySelector("#app").dataset.mode === "normal"');
+    assert.notEqual(await ev(`return getComputedStyle(document.querySelector('#nav')).display`), 'none', 'Untere Leiste nach Beenden wieder da');
     // Pruefen: keine Rueckmeldung
     await click('.nav-btn[data-view="quiz"]'); await click('#q-pruefen'); await waitFor('document.querySelector("#app").dataset.mode === "quiz"');
     const first = await ev(`return __taxi.quiz.state().q.items[0].kind`);

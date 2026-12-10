@@ -143,10 +143,9 @@ for (const [lv, nr] of [['leicht', '07'], ['mittel', '08'], ['schwer', '09']]) {
   });
 }
 
-await step('Satellit-Knopf (leicht): wechselt auf Luftbild © swisstopo und zurück, eigener Speicher', async () => {
+await step('Satellit-Knopf (leicht, Übersicht): wechselt auf Luftbild © swisstopo und zurück, eigener Speicher', async () => {
+  // Seit dem Fokus-Modus ist der Luftbild-Knopf waehrend einer Uebungsrunde ausgeblendet -> Test auf der Uebersicht.
   await ev(`__training.showStart()`); await click('#tr-level button[data-level="leicht"]');
-  const okey = await ev(`return __training.items.orte[0].key`);
-  await ev(`__training.setQueue([${JSON.stringify(okey)}], { ${JSON.stringify(okey)}: 'wo' })`);
   await click('#tr-sat');
   let r = await ev(`return { l: __training.layers(), attr: document.querySelector('.leaflet-control-attribution').textContent }`);
   assert.equal(r.l.sat, true); assert.match(r.attr, /swisstopo/);
@@ -273,6 +272,44 @@ await step('Hochformat: Karte hat den grössten Teil des Bildschirms, Lernstand 
   assert.ok(r.mh > 915 * 0.6, 'Kartenhöhe ' + r.mh);
   assert.equal(r.main, null); assert.deepEqual(r.keys, ['taxi-lernkarte-training-v1']);
   assert.deepEqual(errors.filter((e) => !/wmts\.geo\.admin|tile/.test(e)), []);
+});
+
+await step('Fokus: waehrend der Uebungsrunde Kopfzeile und Karten-Knoepfe weg, nur Frage, Antworten, «Weiter» und «✕ Ende» (mind. 48 px); am Ende wieder normal', async () => {
+  await viewport(412, 915, 2);
+  const info = () => ev(`const vis = (s) => { const e = document.querySelector(s); if (!e || e.hidden) return false; const cs = getComputedStyle(e); const r = e.getBoundingClientRect(); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
+    const x = document.querySelector('#tr-exit').getBoundingClientRect();
+    return { fokus: document.body.dataset.fokus, bar: vis('#tr-bar'), sat: vis('#tr-sat'), fit: vis('#tr-fit'), zoom: vis('#tr-map .leaflet-control-zoom'), exit: vis('#tr-exit'),
+      exitSize: [Math.round(x.width), Math.round(x.height)], q: vis('#tr-q'), mapH: Math.round(document.querySelector('#tr-map').getBoundingClientRect().height),
+      opts: [...document.querySelectorAll('#tr-ans .tr-opts button')].map((b) => Math.round(b.getBoundingClientRect().height)) };`);
+  await ev(`__training.showStart()`); await sleep(500);
+  let r = await info(); assert.equal(r.fokus, '0'); assert.ok(r.bar && !r.exit, 'Start: Kopfzeile da, kein Fokus-Ende ' + JSON.stringify(r));
+  const ks = await ev(`return __training.items.orte.slice(0, 3).map((o) => o.key)`);
+  await ev(`const ks = ${JSON.stringify(ks)}; __training.setQueue(ks, Object.fromEntries(ks.map((k) => [k, 'welcher'])))`); await sleep(800);
+  r = await info();
+  assert.equal(r.fokus, '1', JSON.stringify(r));
+  assert.ok(!r.bar && !r.sat && !r.fit && !r.zoom, 'Fokus: Kopfzeile und Karten-Knoepfe ausgeblendet ' + JSON.stringify(r));
+  assert.ok(r.exit && r.q, 'Fokus: Frage und «✕ Ende» sichtbar ' + JSON.stringify(r));
+  assert.ok(r.exitSize[0] >= 48 && r.exitSize[1] >= 48, 'Ende-Knopf mind. 48 px ' + r.exitSize);
+  assert.ok(r.opts.length === 4 && r.opts.every((h) => h >= 48), 'Antworten mind. 48 px ' + r.opts);
+  assert.ok(r.mapH > 680, 'Fokus: Karte groesser (vorher ca. 652 px): ' + r.mapH);
+  await shot('15-fokus-frage', 800);
+  // Antworten und «Weiter» bleiben sichtbar
+  await ev(`document.querySelector('#tr-ans .tr-opts button').click()`); await sleep(400);
+  assert.ok(await ev(`const n = document.querySelector('#tr-ans .tr-next'); return !!n && n.getBoundingClientRect().height >= 48`), 'Weiter sichtbar');
+  await shot('16-fokus-antwort', 800);
+  // «✕ Ende» fuehrt zur Uebersicht, alles wieder normal
+  await click('#tr-exit'); await sleep(600);
+  r = await info();
+  assert.equal(await ev(`return document.body.dataset.view`), 'start');
+  assert.ok(r.fokus === '0' && r.bar && !r.exit && r.sat && r.zoom, 'Nach Ende wieder normal ' + JSON.stringify(r));
+  // Rundenende («Geschafft») ebenfalls normal
+  await ev(`const ks = ${JSON.stringify(ks.slice(0, 1))}; __training.setQueue(ks, { [ks[0]]: 'welcher' })`); await sleep(500);
+  await ev(`document.querySelector('#tr-ans .tr-opts button').click()`); await sleep(300);
+  await ev(`document.querySelector('#tr-ans .tr-next').click()`); await sleep(600);
+  r = await info();
+  assert.match(await ev(`return document.querySelector('#tr-q-text').textContent`), /Geschafft/);
+  assert.ok(r.fokus === '0' && r.bar && !r.exit, 'Rundenende: Kopfzeile wieder da ' + JSON.stringify(r));
+  await shot('17-fokus-ende-normal', 800);
 });
 
 const failed = b.finish(SHOTS + '/ergebnis.txt');

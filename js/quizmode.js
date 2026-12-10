@@ -17,7 +17,7 @@ export function initQuiz(ctx) {
   const stopHooks = [];   // z. B. Horgen-Quiz (horgenmode.js) raeumt hier auf
 
   const showCard = (...kids) => { card.replaceChildren(...kids); card.hidden = false; ctx.resize(); };
-  const head = (left) => el('div', { class: 'qhead' }, el('span', {}, left), el('button', { class: 'btn', type: 'button', style: 'min-height:40px;padding:4px 12px', onclick: stop }, 'Beenden'));
+  const head = (left) => el('div', { class: 'qhead' }, el('span', {}, left), el('button', { class: 'btn', type: 'button', style: 'min-height:48px;padding:4px 12px', onclick: stop }, 'Beenden'));
   const setBanner = (title, small) => { banner.replaceChildren(title, small ? el('small', {}, small) : ''); banner.hidden = false; };
 
   function begin() {

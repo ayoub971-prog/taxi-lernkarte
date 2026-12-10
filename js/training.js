@@ -178,6 +178,26 @@ $('#tr-big').addEventListener('click', () => {
   setTimeout(() => { map.invalidateSize({ pan: false }); drawLabels(); }, 50);
 });
 $('#tr-home').addEventListener('click', () => showStart());
+$('#tr-exit').addEventListener('click', () => showStart());
+
+/* Fokus-Modus waehrend einer laufenden Uebungsrunde: Kopfzeile und Karten-Knoepfe (Luftbild, Ganze Gegend, Zoom)
+   sind ausgeblendet, nur der kleine Knopf «✕ Ende» liegt auf der Karte. Frage und Antworten bleiben.
+   Optional Vollbild (Android Chrome); auf iPad/iPhone Safari gibt es das fuer Seiten nicht -> stiller Fallback. */
+let fokusFs = false;
+function setFokus(on) {
+  body.dataset.fokus = on ? '1' : '0';
+  $('#tr-exit').hidden = !on;
+  if (on) {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && typeof el.requestFullscreen === 'function' && matchMedia('(pointer: coarse)').matches && /Android/i.test(navigator.userAgent)) {
+      try { const p = el.requestFullscreen({ navigationUI: 'hide' }); if (p && p.then) p.then(() => { fokusFs = true; }, () => {}); } catch { /* kein Vollbild */ }
+    }
+  } else if (fokusFs && document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+    fokusFs = false; try { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } catch { /* */ }
+  }
+  setTimeout(() => { map.invalidateSize({ pan: false }); drawLabels(); }, 60);
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) fokusFs = false; });
 $('#tr-fit').addEventListener('click', () => fitTo(sess?.bounds || allBounds));
 
 function setView(v) {
@@ -193,7 +213,7 @@ function setView(v) {
 }
 /** Startbildschirm = Lernkarte: oben die Karte mit allen Zielen und ihren Namen (immer «leicht»), darunter Fortschritt und Auswahl. */
 function showStart() {
-  sess = null; cur = null; setView('start'); renderStart();
+  sess = null; cur = null; setView('start'); setFokus(false); renderStart();
   viewLevel = 'leicht'; forceSat = false; setBase();
   map.closePopup(); fxLayer.clearLayers(); drawRegions('leicht');
   const col = (o) => (T.isSicher(st.rep, o.key) ? '#2e7d32' : st.rep[o.key] ? '#f9a825' : (typeColor[o.p.type] || '#5d4037'));
@@ -222,7 +242,7 @@ function startSession(gem, keys = null, force = null) {
   if (!queue.length) return;
   sess = { gem, queue, force, i: 0, right: 0, wrong: [], bounds: gem && regionOf[gem] ? bboxBounds(regionOf[gem].bbox) : allBounds };
   viewLevel = st.level;
-  setView('play'); setBase();
+  setView('play'); setFokus(true); setBase();
   ask();
 }
 
@@ -382,6 +402,7 @@ function nextQ() {
   done();
 }
 function done() {
+  setFokus(false);
   fxLayer.clearLayers(); pointLayer.clearLayers(); onMapTap = null;
   const n = sess.queue.length;
   $('#tr-count').textContent = `${n}/${n}`;
