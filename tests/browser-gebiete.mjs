@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { launch, sleep, ROOT } from './cdp.mjs';
-import * as T from '../js/training-logic.js?v=21';
+import * as T from '../js/training-logic.js';
 
 const PORT = 18801, DBG = 19401;
 const SHOTS = process.env.SHOTS_DIR || '/workspace/taxi-shots/training-gemeinden-test';

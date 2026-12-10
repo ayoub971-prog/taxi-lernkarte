@@ -280,7 +280,8 @@ test('Seite: Kantonswahl, Suchfeld, Flaechen-Thema, Quellen fuer Gemeinden und O
   for (const id of ['tr-gemsel', 'tr-gempick', 'tr-kt', 'tr-gemfilter', 'tr-gems']) assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /data-theme="gebiete"/); assert.match(html, /Ortschaftenverzeichnis/); assert.match(html, /ODbL/);
   assert.match(js, /data\/gem\/\$\{id\}/);
-  for (const a of ['data/gem/index.json?v=21', 'data/gem/zh.json?v=21', 'data/gem/zh-orte.json?v=21']) assert.ok(sw.includes(`'${a}'`), a);
+  const v = sw.match(/const VERSION = '(\d+)'/)[1];
+  for (const a of [`data/gem/index.json?v=${v}`, `data/gem/zh.json?v=${v}`, `data/gem/zh-orte.json?v=${v}`]) assert.ok(sw.includes(`'${a}'`), a);
   assert.ok(!sw.includes("'data/gem/sg"), 'andere Kantone werden erst bei Bedarf geladen');
   assert.match(sw, /\/data\/gem\//);
   assert.ok(!/data\/pz\/zh-horgen/.test(js), 'Trainieren braucht die Puzzle-Datei nicht mehr');
