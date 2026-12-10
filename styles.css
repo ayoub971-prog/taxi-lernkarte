@@ -130,15 +130,17 @@ a.tool { text-decoration: none; color: inherit; box-sizing: border-box; }
 .list .edit { flex: none; min-width: 48px; min-height: 48px; border: 0; background: none; font-size: 20px; }
 
 /* ---------- Quiz-Karte unter der Karte ---------- */
-#quiz-card { flex: none; background: #fff; border-top: 2px solid var(--red); padding: 10px 12px; max-height: 46vh; overflow-y: auto; }
+#quiz-card { flex: none; background: #fff; border-top: 2px solid var(--red); padding: 6px 12px; max-height: 46vh; overflow-y: auto; }   /* kompakt: 6 px oben/unten statt 10 */
 #quiz-card .qhead { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: var(--muted); }
-#quiz-card .qtext { font-size: 19px; font-weight: 700; margin: 6px 0; }
+#quiz-card .qtext { font-size: 19px; font-weight: 700; margin: 3px 0 4px; }
 #quiz-card .qfb { margin: 6px 0; font-size: 17px; }
 #quiz-card .qfb.good { color: var(--green); } #quiz-card .qfb.bad { color: var(--red); }
 #quiz-card .row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 #quiz-card .row .btn { flex: 1 1 140px; text-align: center; }
-#quiz-card .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-#quiz-card .opt { min-height: 56px; border-radius: 12px; border: 2px solid #b9c1c8; background: #fff; font-weight: 700; font-size: 16px; padding: 6px; }
+#quiz-card .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }   /* gleich breite Spalten, auch bei langen Namen */
+/* Antwortknoepfe kompakt: 52 px hoch (nie unter 48 px), Schrift 18 px, lange Namen brechen um statt abgeschnitten zu werden */
+#quiz-card .opt { min-height: 52px; border-radius: 12px; border: 2px solid #b9c1c8; background: #fff; font-weight: 700; font-size: 18px; line-height: 1.2; padding: 3px 2px;
+  white-space: normal; overflow-wrap: break-word; hyphens: auto; }
 #quiz-card .opt.right { background: #c8e6c9; border-color: var(--green); }
 #quiz-card .opt.chosen { background: #e3f2fd; border-color: var(--blue); }
 #quiz-card .opt.wrong { background: #ffcdd2; border-color: var(--red); }
