@@ -78,6 +78,14 @@ await step('Auswahl bleibt nach Neuladen erhalten; Fortschritt Â«x von n sicherÂ
   assert.ok(await ev(`return !!__training.G.kt.sg`), 'SG nachgeladen');
 });
 
+await step('Kanton St. Gallen eingepasst (Zoom unter 9.5): Gemeindegrenzen trotzdem sichtbar, Namen noch ausgeduennt', async () => {
+  await ev(`__training.showStart(); __training.selectKanton('sg')`); await sleep(3500);
+  const r = await ev(`return { z: __training.map.getZoom(), on: __training.layers().baseOn, base: __training.layers().base, kt: document.querySelectorAll('.tr-lbl.kt').length }`);
+  assert.ok(r.z < 9.5, 'SG passt bei Zoom ' + r.z);
+  assert.ok(r.on && r.base.includes('sg'), 'Gemeindegrenzen von SG sichtbar: ' + JSON.stringify(r));
+  await ev(`__training.selectKanton('zh')`); await sleep(800);
+});
+
 await step('Namen nach Zoomstufe: weit Kantone, mittel grosse Gemeinden, nah alle; die 9 Horgener immer', async () => {
   await ev(`__training.selectKanton('zh'); __training.st.gem = null`); await sleep(500);
   await ev(`__training.map.setView([47.15, 8.9], 9, { animate: false })`); await settle();

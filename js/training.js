@@ -83,15 +83,30 @@ const DEF_OPTS = { level: 'leicht', hl: null, hlColor: HL_COLOR, dim: false, nam
 let regionOpts = { ...DEF_OPTS };
 let gemLabelBoxes = [];
 const gemLabelLayer = L.layerGroup().addTo(map);
-const baseLayer = L.layerGroup();   // Gemeinden aller geladenen Kantone (ab Zoom 9.5)
+const baseLayer = L.layerGroup();   // Gemeinden aller geladenen Kantone (ab Zoom 8.5)
 const ortLayer = L.layerGroup().addTo(map);
 const cantonLayer = L.layerGroup().addTo(map);
 const horgenIds = new Set(items.gemIds);
 const baseOf = {};   // Kanton → {fills, casing, core}
 const ll = (r) => r.map((ring) => ring.map(([lng, lat]) => [lat, lng]));
+/** Kantonsgrenzen als Linien. Die Quelldaten (OSM) enthalten Ringe, die nicht wirklich geschlossen sind; beim Schliessen
+ *  entstand eine gerade Sehne quer ueber den Zuerichsee (z. B. durch Horgen). Solche langen Schluss-Stuecke (> 5 km) weglassen. */
+const kmBetween = (a, b) => Math.hypot((a[0] - b[0]) * 0.68, a[1] - b[1]) * 111;
+function cantonParts(rings) {
+  return rings.map((ring) => {
+    const closed = ring.length > 2 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1];
+    if (!closed) return ring;
+    const c = kmBetween(ring[ring.length - 2], ring[ring.length - 1]);
+    let inner = 0; for (let j = 1; j < ring.length - 1; j++) inner = Math.max(inner, kmBetween(ring[j], ring[j - 1]));
+    // Schluss-Stueck ist eine kuenstliche Sehne, wenn es viel laenger ist als alle anderen Stuecke
+    return c > 5 || (c > 3 && c > 2.5 * inner) ? ring.slice(0, -1) : ring;
+  });
+}
 for (const k of gidx.kantone) {
-  L.polygon(ll(k.grenze), { color: '#fff', weight: 11, opacity: 0.92, fill: false, lineJoin: 'round', interactive: false }).addTo(cantonLayer);
-  L.polygon(ll(k.grenze), { color: KT_LINE, weight: 6, opacity: 1, fill: false, lineJoin: 'round', interactive: false }).addTo(cantonLayer);
+  for (const part of cantonParts(k.grenze)) {
+    L.polyline(ll([part])[0], { color: '#fff', weight: 11, opacity: 0.92, lineJoin: 'round', interactive: false }).addTo(cantonLayer);
+    L.polyline(ll([part])[0], { color: KT_LINE, weight: 6, opacity: 1, lineJoin: 'round', interactive: false }).addTo(cantonLayer);
+  }
 }
 function buildBase(kd) {
   if (baseOf[kd.id]) return false;
@@ -111,7 +126,7 @@ function styleBase() {
   }
 }
 function syncBase() {
-  const want = map.getZoom() >= 9.5 && Object.keys(baseOf).length > 0;
+  const want = map.getZoom() >= 8.5 && Object.keys(baseOf).length > 0;   // Grenzen ab 8.5, damit auch der grosse Kanton SG (eingepasst bei Zoom 9) seine Gemeindegrenzen zeigt
   if (want && !map.hasLayer(baseLayer)) { baseLayer.addTo(map); restack(); } else if (!want && map.hasLayer(baseLayer)) map.removeLayer(baseLayer);
 }
 /** Reihenfolge von hinten: Farbflaechen, Ortschaftsgrenzen, Gemeindegrenzen (+ hervorgehobene), dann Punkte und Namen. */
@@ -162,7 +177,7 @@ function ensureData() {
   const z = map.getZoom(), b = map.getBounds(), view = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
   for (const k of gidx.kantone) {
     if (!T.bboxHit(k.bbox, view)) continue;
-    if (z >= 9.5) loadKt(k.id).then((d) => { if (d && buildBase(d)) { syncBase(); drawRegions(regionOpts); } });
+    if (z >= 8.5) loadKt(k.id).then((d) => { if (d && buildBase(d)) { syncBase(); drawRegions(regionOpts); } });
     if (z >= ortMinZoom() - 0.5) loadKt(k.id, true).then((d) => { if (d && !d.shown) { d.shown = true; drawOrt(); drawGemLabels(); } });
   }
 }
@@ -716,6 +731,6 @@ window.__training = {
   setQueue: (keys, force = null, gem = null) => startSession(gem, keys, force),
   selectGem, selectKanton, selGem, drawStartMap, scope, G, gemShare, regionOpts: () => ({ ...regionOpts, hideOrt: undefined }),
   gemLabels: () => [...document.querySelectorAll('.tr-lbl.gem')].map((e) => e.textContent), ortLabels: () => [...document.querySelectorAll('.tr-lbl.ort')].map((e) => e.textContent),
-  ortLineCount: () => ortLines.filter((l) => regionLayer.hasLayer(l)).length / 2,
+  ortLineCount: () => ortPaths.length / 2,   // Ortschaftsgrenzen (Huelle + Linie)
   layers: () => ({ base: Object.keys(baseOf), baseOn: map.hasLayer(baseLayer), cantons: cantonLayer.getLayers().length, ort: ortPaths.length / 2, regions: regionLayer.getLayers().length, points: pointLayer.getLayers().length, fx: fxLayer.getLayers().length, sat: map.hasLayer(sat), osm: map.hasLayer(osm) }),
 };
