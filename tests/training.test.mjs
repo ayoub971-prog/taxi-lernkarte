@@ -170,3 +170,118 @@ test('Seite: Startkarte mit Namen, Namen werden bei jeder Frage ausgeblendet', (
   assert.match(js, /setLabels\(null\)/); assert.match(js, /setLabels\(answerLabels\(\)\)/); assert.match(js, /Alle Ziele mit Namen/);
   assert.match(js, /gemFocus/);
 });
+
+// ---------------------------------------------------------------- Gemeinden, Ortschaften, Kantone (data/gem)
+const GEM = { zh: json('data/gem/zh.json'), sz: json('data/gem/sz.json'), sg: json('data/gem/sg.json'), zg: json('data/gem/zg.json') };
+const ORTE = { zh: json('data/gem/zh-orte.json'), sz: json('data/gem/sz-orte.json'), sg: json('data/gem/sg-orte.json'), zg: json('data/gem/zg-orte.json') };
+const GIDX = json('data/gem/index.json');
+
+test('Gemeindegrenzen: alle Gemeinden von ZH (160), SZ (30), SG (75), ZG (11), eindeutige Ids, Rahmen passt zu den Ringen', () => {
+  assert.deepEqual(Object.fromEntries(Object.entries(GEM).map(([k, d]) => [k, d.gemeinden.length])), { zh: 160, sz: 30, sg: 75, zg: 11 });
+  const all = new Set();
+  for (const [k, d] of Object.entries(GEM)) for (const g of d.gemeinden) {
+    assert.ok(!all.has(g.id), 'doppelte Id ' + g.id); all.add(g.id);
+    assert.ok(g.rings.length >= 1 && g.rings.every((r) => r.length >= 4), g.id);
+    assert.ok(g.name && g.short && g.bezirk && g.km2 > 0, g.id);
+    const xs = g.rings.flat().map((p) => p[0]), ys = g.rings.flat().map((p) => p[1]);
+    assert.ok(Math.abs(Math.min(...xs) - g.bbox[0]) < 1e-3 && Math.abs(Math.max(...ys) - g.bbox[3]) < 1e-3, g.id);
+    if (k !== 'zh') assert.ok(g.id.startsWith(k + '-'), g.id);
+    assert.ok(Number.isInteger(g.c) && g.c >= 0 && g.c <= 5);
+  }
+});
+
+test('Die 9 Gemeinden von Horgen haben dieselben Ids wie horgen.json (Lernstand bleibt gueltig)', () => {
+  const ids = GEM.zh.gemeinden.filter((g) => g.bezirk === 'Horgen').map((g) => g.id).sort();
+  assert.deepEqual(ids, [...items.gemIds].sort());
+});
+
+test('Ortschaften: Hirzel in Horgen, Au in Waedenswil, Samstagern in Richterswil; Stadt Zuerich mit 12 Kreisen; Ortsteile als Punkte', () => {
+  const hz = ORTE.zh.orte.horgen.map((o) => o.name); assert.ok(hz.includes('Hirzel') && hz.includes('Sihlwald'));
+  assert.ok(ORTE.zh.orte.waedenswil.some((o) => o.name === 'Au'));
+  assert.ok(ORTE.zh.orte.richterswil.some((o) => o.name === 'Samstagern'));
+  assert.equal(ORTE.zh.orte.zuerich.length, 12);
+  for (const [k, d] of Object.entries(ORTE)) {
+    const ids = new Set(GEM[k].gemeinden.map((g) => g.id));
+    for (const [gid, list] of Object.entries(d.orte)) { assert.ok(ids.has(gid), 'Ortschaften ohne Gemeinde: ' + gid); for (const o of list) assert.ok(o.rings.length && o.name && o.id, o.id); }
+    for (const [gid, arr] of Object.entries(d.plaetze)) { assert.ok(ids.has(gid)); for (const [nm, lng, lat, t] of arr) assert.ok(nm && lng > 6 && lng < 11 && lat > 46 && lat < 48 && [1, 2, 3].includes(t)); }
+  }
+  assert.ok(ORTE.zh.plaetze.horgen.length >= 5 && Object.keys(ORTE.sg.orte).length >= 40);
+});
+
+test('Kantonsgrenzen: 4 Kantone, dickere Linie noetig, Rahmen schliesst die Gemeinden ein', () => {
+  assert.deepEqual(GIDX.kantone.map((k) => k.id), ['zh', 'sz', 'sg', 'zg']);
+  for (const k of GIDX.kantone) {
+    assert.ok(k.grenze.length >= 1 && k.n === GEM[k.id].gemeinden.length);
+    for (const g of GEM[k.id].gemeinden) assert.ok(g.bbox[0] >= k.bbox[0] - 0.02 && g.bbox[2] <= k.bbox[2] + 0.02 && g.bbox[1] >= k.bbox[1] - 0.02 && g.bbox[3] <= k.bbox[3] + 0.02, k.id + ' ' + g.id);
+  }
+  assert.match(GIDX.quellen.gemeinden, /ODbL/); assert.match(GIDX.quellen.ortschaften, /swisstopo/);
+});
+
+test('Dateigroessen: je Kanton Gemeinden und Ortschaften getrennt, klein genug fuers Handy (gzip)', async () => {
+  const { gzipSync } = await import('node:zlib');
+  let total = 0;
+  for (const k of ['zh', 'sz', 'sg', 'zg']) for (const f of [`data/gem/${k}.json`, `data/gem/${k}-orte.json`]) {
+    const gz = gzipSync(fs.readFileSync(path.join(ROOT, f)), { level: 9 }).length; total += gz;
+    assert.ok(gz < 130e3, `${f}: ${gz} B gzip`);
+  }
+  assert.ok(total < 450e3, 'alles zusammen ' + total + ' B gzip');
+});
+
+test('Namen nach Zoomstufe: weit nur Kantone, dann grosse Gemeinden, ganz nah alle; Horgen immer', () => {
+  assert.equal(T.gemShown(9, 100), false); assert.equal(T.gemShown(10, 30), true); assert.equal(T.gemShown(10, 5), false);
+  assert.equal(T.gemShown(11, 9), true); assert.equal(T.gemShown(11, 3), false); assert.equal(T.gemShown(12, 3), true); assert.equal(T.gemShown(13, 0.5), true);
+  assert.equal(T.gemShown(10, 1, true), true); assert.equal(T.gemShown(9, 100, true), false);
+  assert.ok(T.gemMinKm2(10) > T.gemMinKm2(11) && T.gemMinKm2(11) > T.gemMinKm2(12) && T.gemMinKm2(12) > T.gemMinKm2(13));
+});
+
+test('Namen setzen: wichtige (Horgen) werden notfalls verschoben, nichts ueberdeckt sich', () => {
+  const sq = (x, y, s = 60) => [[{ x: x - s, y: y - s }, { x: x + s, y: y - s }, { x: x + s, y: y + s }, { x: x - s, y: y + s }]];
+  const its = [0, 1, 2, 3, 4].map((i) => ({ id: 'a' + i, text: 'Langname' + i, rings: sq(150 + i * 12, 200), prio: 0, size: T.gemLabelSize('Langname0'), rank: -i }));
+  const out = T.placeRegionLabels(its, { w: 412, h: 700 });
+  assert.equal(out.length, 5, 'alle fuenf wichtigen Namen finden einen Platz');
+  for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) assert.ok(Math.abs(out[i].x - out[j].x) >= (out[i].w + out[j].w) / 2 || Math.abs(out[i].y - out[j].y) >= (out[i].h + out[j].h) / 2);
+});
+
+test('Gebiete ueben: Lernstoff je Kanton und Gemeinde, Fragetyp nach Lernstand, 4 Antworten, Treffer-Test', () => {
+  const gems = GEM.sz.gemeinden, orte = ORTE.sz.orte;
+  const all = T.areaScope('sz', gems, orte, null);
+  assert.equal(all.length, 30); assert.ok(all.every((i) => i.key.startsWith('g:') && i.level === 'gem' && i.kind === 'gebiet'));
+  const gid = Object.entries(orte).find(([, l]) => l.length >= 2)[0];
+  const ort = T.areaScope('sz', gems, orte, gid);
+  assert.ok(ort.length >= 2 && ort.every((i) => i.key.startsWith('o:') && i.level === 'ort' && i.gem === gid));
+  const klein = gems.find((g) => !(orte[g.id]?.length >= 2));
+  const nb = T.areaScope('sz', gems, orte, klein.id);
+  assert.equal(nb[0].id, klein.id); assert.ok(nb.length >= 2, 'ohne Ortschaften: die Gemeinde plus Nachbarn, damit eine Runde moeglich ist');
+  assert.equal(T.areaScope('sz', gems, orte, 'gibt-es-nicht').length, 0);
+  const rep = {};
+  assert.equal(T.areaType(all[0], rep), 'whichG'); assert.equal(T.areaType(ort[0], rep), 'whichO');
+  T.record(rep, all[0].key, true, 1); T.record(rep, all[0].key, true, 1e12); T.record(rep, all[0].key, true, 2e12);
+  assert.equal(T.areaType(all[0], rep), 'tapG');
+  const ch = T.areaChoices(all[0], all, seeded(3));
+  assert.equal(ch.length, 4); assert.equal(ch.filter((c) => c.right).length, 1); assert.equal(new Set(ch.map((c) => c.label)).size, 4);
+  const g0 = gems[0];
+  assert.equal(T.areaAt(gems, 0, 0), null);
+  assert.equal(T.neighbourGems(gems, g0).every((g) => g.id !== g0.id), true);
+});
+
+test('Speicher: Kanton und Gemeinde, alter Stand (ohne Kanton/Gemeinde) geht nicht verloren', () => {
+  const mem = new Map(); const s = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  mem.set(T.TRAIN_KEY, JSON.stringify({ v: 1, rep: { 'ort:x': { box: 3, due: 1, right: 2, wrong: 0, last: 1 } }, level: 'mittel', sat: true, theme: 'strassen' }));
+  const a = T.readTrain(s);
+  assert.equal(a.kanton, 'zh'); assert.equal(a.gem, null); assert.equal(a.rep['ort:x'].box, 3); assert.equal(a.level, 'mittel'); assert.equal(a.theme, 'strassen');
+  a.kanton = 'sg'; a.gem = 'sg-rapperswil-jona'; a.theme = 'gebiete'; T.writeTrain(s, a);
+  const b = T.readTrain(s); assert.equal(b.kanton, 'sg'); assert.equal(b.gem, 'sg-rapperswil-jona'); assert.equal(b.theme, 'gebiete'); assert.equal(b.rep['ort:x'].box, 3);
+  mem.set(T.TRAIN_KEY, JSON.stringify({ kanton: 'xx', gem: '<b>', theme: 'gebiete' })); const c = T.readTrain(s); assert.equal(c.kanton, 'zh'); assert.equal(c.gem, null);
+  assert.deepEqual(T.KANTONE, ['zh', 'sz', 'sg', 'zg']);
+});
+
+test('Seite: Kantonswahl, Suchfeld, Flaechen-Thema, Quellen fuer Gemeinden und Ortschaften, Service Worker kennt data/gem', () => {
+  const html = read('training.html'), js = read('js/training.js'), sw = read('sw.js');
+  for (const id of ['tr-gemsel', 'tr-gempick', 'tr-kt', 'tr-gemfilter', 'tr-gems']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.match(html, /data-theme="gebiete"/); assert.match(html, /Ortschaftenverzeichnis/); assert.match(html, /ODbL/);
+  assert.match(js, /data\/gem\/\$\{id\}/);
+  for (const a of ['data/gem/index.json?v=21', 'data/gem/zh.json?v=21', 'data/gem/zh-orte.json?v=21']) assert.ok(sw.includes(`'${a}'`), a);
+  assert.ok(!sw.includes("'data/gem/sg"), 'andere Kantone werden erst bei Bedarf geladen');
+  assert.match(sw, /\/data\/gem\//);
+  assert.ok(!/data\/pz\/zh-horgen/.test(js), 'Trainieren braucht die Puzzle-Datei nicht mehr');
+});

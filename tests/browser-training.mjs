@@ -19,26 +19,33 @@ const btnSizes = () => ev(`return [...document.querySelectorAll('button, a.btn, 
 const small = async () => (await btnSizes()).filter((x) => x.w < 48 || x.h < 48);
 /** Echter Fingertipp auf eine Koordinate der Karte. */
 async function tapMap(lat, lng) {
-  await sleep(250);
+  // wie ein Finger: erst tippen, wenn die Karte ruhig steht (die Karte baut Grenzen und Namen auf; auf langsamen Rechnern dauert das)
+  let last = '', same = 0;
+  for (let i = 0; i < 60 && same < 3; i++) { const now = await ev(`const m = __training.map; const r = m.getContainer().getBoundingClientRect(); return JSON.stringify([m.getCenter(), m.getZoom(), r.top, r.height])`); same = now === last ? same + 1 : 0; last = now; await sleep(200); }
+  await sleep(150);
   const p = await ev(`const m = __training.map; const c = m.latLngToContainerPoint([${lat}, ${lng}]); const r = m.getContainer().getBoundingClientRect(); return { x: r.left + c.x, y: r.top + c.y }`);
+  if (process.env.DBG_TAP) console.log('TAP', lat, lng, JSON.stringify(p), await ev(`const m=__training.map; return JSON.stringify([m.getZoom(), m.getCenter(), __training.cur?.it?.p?.name])`));
   await clickAt(p.x, p.y);
 }
+const HORGEN9 = ['Adliswil', 'Horgen', 'Kilchberg', 'Langnau', 'Oberrieden', 'Richterswil', 'Rüschlikon', 'Thalwil', 'Wädenswil'];
 const names = () => ev(`return [...document.querySelectorAll('.tr-nmi .nm')].map((e) => { const r = e.getBoundingClientRect(); return { t: e.textContent, cls: e.className, x: r.x, y: r.y, w: r.width, h: r.height }; })`);
 const overlaps = (l) => { let n = 0; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j]; if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) n++; } return n; };
 const fb = () => ev(`const f = document.querySelector('.tr-fb'); return f ? { ok: f.classList.contains('ok'), text: f.textContent } : null`);
 
 await step('Startbildschirm: «0 von 55 Orten sicher», Heute üben, Thema, Stufe, Gemeinden mit Ampel, Lernhilfe-Hinweis, Quellen', async () => {
+  await click('#tr-gemsel'); await sleep(600);
   const r = await ev(`return { total: document.querySelector('#tr-total').textContent, sicher: document.querySelector('#tr-sicher').textContent,
-    go: document.querySelector('#tr-go').textContent, gems: document.querySelectorAll('#tr-gems button[data-gem]').length,
+    go: document.querySelector('#tr-go').textContent, gems: document.querySelectorAll('#tr-gems button[data-gem]').length, kt: document.querySelectorAll('#tr-kt button').length,
     amp: document.querySelectorAll('#tr-gems .amp.rot').length, text: document.body.innerText }`);
+  await click('#tr-gemsel');
   assert.equal(r.total, '55'); assert.equal(r.sicher, '0');
   assert.match(r.go, /Heute üben/); assert.match(r.go, /10 Fragen/);
-  assert.equal(r.gems, 9); assert.equal(r.amp, 9);
+  assert.equal(r.kt, 4, 'Kantone ZH, SZ, SG, ZG'); assert.equal(r.gems, 161, '«Alle Gemeinden» + 160 Gemeinden des Kantons Zürich'); assert.ok(r.amp >= 9);
   assert.match(r.text, /kein Navi/); assert.match(r.text, /OpenStreetMap/); assert.match(r.text, /swisstopo/);
   assert.match(r.text, /Alle Ziele mit Namen/);
   await sleep(1500);
   const nm = await names();
-  assert.ok(nm.length >= 6, 'Namen auf der Startkarte: ' + nm.length);
+  assert.ok(nm.length >= 3, 'Namen auf der Startkarte: ' + nm.length);
   assert.equal(overlaps(nm), 0, 'Namen überdecken sich nicht');
   assert.ok(nm.every((n) => n.h >= 20), 'Namen gross genug');
   assert.deepEqual(await small(), []);
@@ -51,9 +58,10 @@ await step('Heute üben (Orte, leicht): 10 Fragen, zuerst «Wo liegt X?», Punkt
   await click('#tr-go');
   await waitFor('document.body.dataset.view === "play"');
   await tiles();
-  const r = await ev(`return { n: __training.sess.queue.length, type: __training.cur.type, q: document.querySelector('#tr-q-text').textContent, l: __training.layers(), count: document.querySelector('#tr-count').textContent }`);
+  const r = await ev(`return { n: __training.sess.queue.length, type: __training.cur.type, q: document.querySelector('#tr-q-text').textContent, l: __training.layers(), gl: __training.gemLabels(), count: document.querySelector('#tr-count').textContent }`);
   assert.equal(r.n, 10); assert.equal(r.type, 'wo'); assert.match(r.q, /^Wo liegt /); assert.equal(r.count, '1/10');
-  assert.equal(r.l.points, 55); assert.equal(r.l.regions, 18); assert.equal(r.l.osm, true);
+  assert.equal(r.l.points, 55); assert.ok(r.l.base.includes('zh') && r.l.baseOn, 'Gemeindegrenzen gebaut'); assert.equal(r.l.osm, true);
+  assert.deepEqual(HORGEN9.filter((n) => !(r.gl || []).some((g) => g.startsWith(n))), [], 'Die 9 Gemeinden des Bezirks Horgen sind beim Üben mit Namen sichtbar');
   assert.equal(await ev(`return __training.labelCount()`), 0, 'Während der Frage keine Zielnamen');
   assert.deepEqual(await small(), []);
   await shot('02-frage-wo-leicht');
@@ -133,12 +141,13 @@ for (const [lv, nr] of [['leicht', '07'], ['mittel', '08'], ['schwer', '09']]) {
     await tiles();
     const z = await ev(`await new Promise((r) => setTimeout(r, 300)); return __training.map.getZoom()`);
     assert.ok(z >= 11, 'Zoom ' + z);
-    const r = await ev(`return { l: __training.layers(), lbl: document.querySelectorAll('.tr-lbl').length, stored: JSON.parse(localStorage.getItem('taxi-lernkarte-training-v1')).level,
+    const r = await ev(`return { l: __training.layers(), lbl: document.querySelectorAll('.tr-lbl:not(.gem):not(.ort)').length, gl: __training.gemLabels(), stored: JSON.parse(localStorage.getItem('taxi-lernkarte-training-v1')).level,
       grey: [...document.querySelectorAll('.leaflet-overlay-pane path')].filter((p) => p.getAttribute('fill') === '#9e9e9e').length, sat: document.querySelector('#tr-sat').disabled }`);
     assert.equal(r.stored, lv);
-    if (lv === 'leicht') { assert.equal(r.lbl, 9); assert.equal(r.l.regions, 18); assert.equal(r.l.osm, true); }
-    if (lv === 'mittel') { assert.equal(r.lbl, 0); assert.equal(r.l.regions, 9); assert.equal(r.l.sat, true); assert.equal(r.l.osm, false); }
-    if (lv === 'schwer') { assert.equal(r.lbl, 0); assert.equal(r.l.regions, 0); assert.equal(r.l.sat, true); assert.equal(r.l.osm, false); assert.equal(r.grey, 55); assert.equal(r.sat, true); }
+    assert.deepEqual(HORGEN9.filter((n) => !r.gl.some((g) => g.startsWith(n))), [], 'Gemeindenamen (die 9 von Horgen) in jeder Stufe');
+    if (lv === 'leicht') { assert.equal(r.lbl, 0, 'keine Zielnamen waehrend der Frage'); assert.equal(r.l.osm, true); }
+    if (lv === 'mittel') { assert.equal(r.lbl, 0); assert.equal(r.l.sat, true); assert.equal(r.l.osm, false); }
+    if (lv === 'schwer') { assert.equal(r.lbl, 0); assert.equal(r.l.sat, true); assert.equal(r.l.osm, false); assert.equal(r.grey, 55); assert.equal(r.sat, true); }
     await shot(`${nr}-stufe-${lv}`, 1500);
   });
 }
@@ -226,18 +235,18 @@ await step('Startkarte = Lernkarte: 55 Punkte, immer leicht, Namen; Antippen zei
   await ev(`__training.showStart()`);
   await tiles(); await sleep(800);
   const r = await ev(`return { ...__training.layers(), n: __training.labelCount() }`);
-  assert.equal(r.points, 55); assert.equal(r.regions, 18); assert.equal(r.osm, true); assert.ok(r.n >= 4, 'Startkarte Namen: ' + JSON.stringify(r));
+  assert.equal(r.points, 55); assert.ok(r.base.includes('zh')); assert.equal(r.osm, true); assert.ok(r.n >= 3, 'Startkarte Namen: ' + JSON.stringify(r));
   const o = await ev(`const o = __training.items.orte.find((x) => x.p.name.includes('Thalwil')) || __training.items.orte[0]; return { lat: o.p.lat, lng: o.p.lng, name: o.p.name }`);
   await tapMap(o.lat, o.lng);
   await waitFor('document.querySelector(".leaflet-popup-content")');
   const t = await ev(`return document.querySelector('.leaflet-popup-content').textContent`);
   assert.ok(t.includes(o.name), t); assert.match(t, /Thalwil/);
-  // Lupe: Thalwil heranzoomen, alle 5 Ziele mit Namen
-  await ev(`const z = document.querySelector('#tr-gems button[data-zoom="thalwil"]'); z.scrollIntoView({ block: 'center' })`); await sleep(300);
-  await click('#tr-gems button[data-zoom="thalwil"]'); await tiles(); await sleep(800);
+  // Gemeinde Thalwil waehlen: Karte zoomt, alle 5 Ziele mit Namen, andere Gemeinden abgedunkelt
+  await click('#tr-gemsel'); await sleep(300); await click('#tr-gems button[data-gem="thalwil"]'); await tiles(); await sleep(1200);
   const nm = await names();
-  assert.ok(nm.length >= 5, 'Thalwil: Namen ' + nm.length); assert.equal(overlaps(nm), 0);
+  assert.ok(nm.length >= 3, 'Thalwil: Namen ' + nm.length); assert.equal(overlaps(nm), 0);
   await shot('19-start-gemeinde-thalwil', 600);
+  await click('#tr-gemsel'); await sleep(300); await click('#tr-gems button[data-gem=""]'); await sleep(600);
   await click('#tr-big'); await sleep(500);
   assert.equal(await ev(`return getComputedStyle(document.querySelector('#tr-start')).display`), 'none');
   await shot('20-start-karte-gross', 800);

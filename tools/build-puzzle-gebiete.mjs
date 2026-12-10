@@ -45,6 +45,7 @@ const KANTONE = [
   { id: 'zh', name: 'Zürich', iso: 'CH-ZH', file: 'regions-zh.json' },
   { id: 'zg', name: 'Zug', iso: 'CH-ZG', single: { id: 'zug', name: 'Kanton Zug' } },
   { id: 'sz', name: 'Schwyz', iso: 'CH-SZ', file: 'regions-sz.json' },
+  { id: 'sg', name: 'St. Gallen', iso: 'CH-SG', file: 'regions-sg.json', gemOnly: true },   // nur fuer data/gem (Trainieren); nicht im Puzzle-Verzeichnis, Ausgabe nach PZ_OUT
 ];
 const KREIS_GEMEINDEN = ['zuerich', 'winterthur'];   // Gemeinden mit amtlichen Kreisen (OSM admin_level 9) statt Ortschaften
 
@@ -324,7 +325,7 @@ async function buildBezirk(k, bz, fetched) {
     console.log(`   ${g.short} (${ga.toFixed(1)} km², ${(100 * cov).toFixed(0)} %): ${line}`);
   }
   for (const r of [...regions, ...Object.values(orte).flat()]) delete r.dropped;
-  const file = `data/pz/${label}.json`;
+  const file = (process.env.PZ_OUT || 'data/pz') + `/${label}.json`;
   if (!regions.length && !gemeindenInfo.length) {   // nichts anzubieten (z. B. Gersau: eine Gemeinde mit einer Ortschaft) → keine Datei
     fs.rmSync(path.join(root, file), { force: true });
     console.log('   → keine Datei: nichts zu puzzlen');
@@ -351,7 +352,8 @@ async function buildBezirk(k, bz, fetched) {
 async function main() {
   const fetched = new Date().toISOString().slice(0, 10);
   const onlyK = process.argv[2], onlyB = process.argv[3];
-  const idxFile = path.join(root, 'js/puzzle-index.js');
+  const idxFile = path.join(root, process.env.PZ_NOINDEX ? '/tmp/puzzle-index-ignored.js' : 'js/puzzle-index.js');
+  if (process.env.PZ_OUT) fs.mkdirSync(path.join(root, process.env.PZ_OUT), { recursive: true });
   let INDEX = { fetched, kantone: [] };
   if (fs.existsSync(idxFile) && onlyK) INDEX = JSON.parse(fs.readFileSync(idxFile, 'utf8').split('export const INDEX = ')[1].replace(/;\s*$/, ''));
   for (const k of KANTONE) {
@@ -370,7 +372,7 @@ async function main() {
   INDEX.fetched = fetched;
   const head = '// Verzeichnis der Puzzle-Gebiete (Kanton → Bezirk → Gemeinde). ERZEUGT von tools/build-puzzle-gebiete.mjs – nicht von Hand aendern.\n';
   fs.writeFileSync(idxFile, head + 'export const INDEX = ' + JSON.stringify(INDEX) + ';\n');
-  const files = fs.readdirSync(path.join(root, 'data/pz')).map((f) => fs.statSync(path.join(root, 'data/pz', f)).size);
+  const files = fs.readdirSync(path.join(root, process.env.PZ_OUT || 'data/pz')).map((f) => fs.statSync(path.join(root, process.env.PZ_OUT || 'data/pz', f)).size);
   console.log(`\nfertig: ${files.length} Dateien in data/pz, zusammen ${(files.reduce((a, b) => a + b, 0) / 1024).toFixed(0)} KB, groesste ${(Math.max(...files) / 1024).toFixed(0)} KB; Index ${(fs.statSync(idxFile).size / 1024).toFixed(1)} KB`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

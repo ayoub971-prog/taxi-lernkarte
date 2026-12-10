@@ -28,13 +28,23 @@ html, body#training { height: 100%; margin: 0; }
 #training .tr-go { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-height: 72px; margin: 10px 0 4px; font-size: 24px; border-radius: 16px; }
 .tr-go small { font-size: 15px; font-weight: 500; opacity: .92; }
 #training .tr-wide { display: block; width: 100%; margin-top: 14px; min-height: 58px; }
-.tr-gems { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.tr-gems li { display: flex; gap: 6px; }
-.tr-gems button { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 18px; text-align: left; color: var(--ink); }
-.tr-gems button.zoom { flex: none; width: 58px; justify-content: center; padding: 0; font-size: 24px; }
-.tr-gems button[data-gem] { flex: 1; width: auto; }
-.tr-gems .nm { flex: 1; font-weight: 700; }
-.tr-gems .pc { font-weight: 800; min-width: 3.2em; text-align: right; }
+/* Gemeinde-Auswahl: grosser Knopf mit der aktuellen Wahl, darunter «Alle» + 9 Gemeinden in zwei Spalten */
+.tr-gemchoice { margin: 10px 0 4px; }
+#tr-gemsel { position: relative; display: block; width: 100%; min-height: 68px; padding: 8px 44px 8px 16px; border-radius: 14px; text-align: left; background: #fff; border: 2px solid var(--brand, #1a237e); color: var(--ink); }
+#tr-gemsel .k { display: block; font-size: 13px; font-weight: 600; color: var(--muted); }
+#tr-gemsel b { display: block; font-size: 22px; line-height: 1.2; }
+#tr-gemsel small { display: block; font-size: 15px; color: var(--muted); }
+#tr-gemsel .chev { position: absolute; right: 16px; top: 50%; translate: 0 -50%; font-size: 24px; transition: rotate .15s; }
+#tr-gemsel[aria-expanded="true"] .chev { rotate: 180deg; }
+.tr-gems { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tr-gems[hidden] { display: none; }
+.tr-gems li { display: flex; }
+.tr-gems li:first-child { grid-column: 1 / -1; }
+.tr-gems button { width: 100%; min-height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 18px; text-align: left; color: var(--ink); }
+.tr-gems button[aria-pressed="true"] { border-color: #ff6f00; background: #fff3e0; }
+.tr-gems button:disabled { opacity: .5; }
+.tr-gems .top { display: flex; align-items: center; gap: 8px; }
+.tr-gems .nm { flex: 1; font-weight: 800; }
 .tr-gems .ct { font-size: 14px; color: var(--muted); }
 .amp { width: 20px; height: 20px; border-radius: 50%; flex: none; border: 2px solid rgba(0,0,0,.15); }
 .amp.rot { background: #d32f2f; } .amp.gelb { background: #fbc02d; } .amp.gruen { background: #388e3c; }
@@ -120,3 +130,31 @@ html, body#training { height: 100%; margin: 0; }
   /* Querformat: Frage und Antworten links, Karte rechts – «✕ Ende» oben rechts auf der Karte bleibt */
   #training[data-fokus="1"] #tr-q { padding-right: 12px; }
 }
+
+/* Namen auf der Karte: Gemeinde gross, Ortschaft kleiner, beide mit weisser Huelle, damit sie auf Karte und Luftbild lesbar sind */
+.tr-lbl.gem, .tr-lbl.ort { pointer-events: none; }
+.tr-lbl.gem span, .tr-lbl.ort span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 800; color: #1a237e; letter-spacing: .02em;
+  text-shadow: -2px 0 #fff, 2px 0 #fff, 0 -2px #fff, 0 2px #fff, -2px -2px #fff, 2px 2px #fff, -2px 2px #fff, 2px -2px #fff; background: none; border: 0; padding: 0; box-shadow: none; }
+.tr-lbl.gem span { font-size: 17px; text-transform: none; }
+.tr-lbl.gem.hl span { color: #bf360c; font-size: 19px; }
+.tr-lbl.ort span { font-size: 13px; font-weight: 700; font-style: italic; color: #bf360c; }
+
+/* Gemeindewahl: erst Kanton (4 grosse Knoepfe), dann Suchfeld und Liste (scrollt in sich) */
+#tr-theme { grid-template-columns: repeat(4, 1fr); }
+#tr-theme button[data-theme="gebiete"] { grid-column: 1 / -1; }
+#tr-gempick { margin-top: 8px; }
+.tr-kt { grid-template-columns: repeat(2, 1fr); }
+.tr-kt button { min-height: 56px; }
+#tr-gemfilter { display: block; width: 100%; min-height: 52px; margin: 8px 0 0; padding: 8px 14px; font-size: 18px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); }
+#tr-gempick .tr-gems { max-height: 56vh; overflow-y: auto; overscroll-behavior: contain; padding: 2px; -webkit-overflow-scrolling: touch; }
+.tr-gems li.load { grid-column: 1 / -1; padding: 14px; color: var(--muted); }
+.tr-gems .amp.grau { background: #b0bec5; }
+/* Kantonsnamen (weit herausgezoomt) und Ortsteile (ab Zoom 13.5) */
+.tr-lbl.kt { pointer-events: none; }
+.tr-lbl.kt span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 900; font-size: 22px; letter-spacing: .08em; text-transform: uppercase; color: #6a1b9a;
+  text-shadow: -2px 0 #fff, 2px 0 #fff, 0 -2px #fff, 0 2px #fff, -2px -2px #fff, 2px 2px #fff, -2px 2px #fff, 2px -2px #fff; background: none; }
+.tr-pl { background: none; border: 0; overflow: visible; pointer-events: none; }
+.tr-pl i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #bf360c; box-shadow: 0 0 0 1.5px #fff; }
+.tr-pl span { position: absolute; white-space: nowrap; font-size: 12.5px; font-weight: 700; font-style: italic; color: #4e342e; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+
+.tr-lbl.gem.sm span { font-size: 13px; letter-spacing: 0; }

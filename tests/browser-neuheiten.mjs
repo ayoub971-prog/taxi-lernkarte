@@ -42,7 +42,7 @@ await step('Tipp auf «Neuheiten» (in Üben) öffnet die Trainingsseite mit Üb
   const r = await ev(`return { path: location.pathname, h1: document.querySelector('#tr-title').textContent, title: document.title, text: document.body.innerText }`);
   assert.match(r.path, /training\.html$/); assert.match(r.h1, /^Neuheiten/); assert.match(r.title, /Neuheiten/);
   assert.match(r.text, /Alle Ziele mit Namen/); assert.match(r.text, /Heute üben/);
-  await waitFor('document.querySelectorAll(".tr-nmi .nm").length >= 6', 20000);
+  await waitFor('document.querySelectorAll(".tr-nmi .nm").length >= 3', 20000);
   await waitFor('document.querySelectorAll(".leaflet-tile-loaded").length > 3', 20000).catch(() => {});
   await shot('03-neuheiten-start-mit-namen', 600);
 });

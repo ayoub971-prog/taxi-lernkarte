@@ -39,6 +39,20 @@
         <p class="tr-small" id="tr-more"></p>
       </div>
 
+      <div class="tr-gemchoice">
+        <button id="tr-gemsel" class="btn" type="button" aria-expanded="false" aria-controls="tr-gems">
+          <span class="k">Kanton und Gemeinde wählen</span>
+          <b id="tr-gemsel-name">Alle Gemeinden</b>
+          <small id="tr-gemsel-sub"></small>
+          <span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <div id="tr-gempick" hidden>
+          <div id="tr-kt" class="tr-seg tr-kt" role="group" aria-label="Kanton"></div>
+          <input id="tr-gemfilter" type="search" placeholder="Gemeinde suchen" aria-label="Gemeinde suchen" autocomplete="off" enterkeyhint="search">
+          <ul id="tr-gems" class="tr-gems" hidden></ul>
+        </div>
+      </div>
+
       <button id="tr-go" class="btn primary tr-go" type="button">▶ Heute üben<small id="tr-go-sub">10 Fragen</small></button>
 
       <h2 class="tr-h">Was üben?</h2>
@@ -47,6 +61,7 @@
         <button type="button" data-theme="strassen">🛣️ Strassen</button>
         <button type="button" data-theme="haus">🏠 Haus&shy;nummern</button>
         <button type="button" data-theme="alles">🔀 Gemischt</button>
+        <button type="button" data-theme="gebiete">🗺️ Gemeinden &amp; Ortschaften</button>
       </div>
 
       <h2 class="tr-h">Schwierigkeit</h2>
@@ -57,11 +72,9 @@
       </div>
       <p class="tr-small" id="tr-level-text"></p>
 
-      <h2 class="tr-h">Gemeinden <small>antippen = nur diese üben</small></h2>
-      <ul id="tr-gems" class="tr-gems"></ul>
-
       <p class="tr-note">🆕 <b>Neuheiten.</b> Lernhilfe, kein Navi. Dein Lernstand für diese Seite bleibt nur auf diesem Gerät.</p>
       <p class="tr-small tr-src">Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende (ODbL) · Luftbild © <a href="https://www.swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste" target="_blank" rel="noopener">swisstopo</a>.
+        Gemeindegrenzen © OpenStreetMap-Mitwirkende (ODbL), Ortschaftsgrenzen © <a href="https://www.swisstopo.admin.ch/de/amtliches-verzeichnis-der-ortschaften-und-postleitzahlen" target="_blank" rel="noopener">swisstopo</a> (Amtliches Ortschaftenverzeichnis, Open Government Data).
         Orte, Strassen und Hausnummern stammen aus OpenStreetMap und sind nicht überall vollständig: bitte mit echten Fahrten gegenprüfen.
         Diese Seite ist eine Lernhilfe und kein Navi.</p>
     </section>

@@ -29,7 +29,7 @@ const ASSETS = [
   'js/app.js?v=21', 'js/places.js?v=21', 'js/geo.js?v=21', 'js/quiz.js?v=21', 'js/store.js?v=21', 'js/progress.js?v=21', 'js/repeat.js?v=21',
   'js/drive.js?v=21', 'js/drivemode.js?v=21', 'js/map3d.js?v=21', 'js/labels.js?v=21', 'js/game.js?v=21', 'js/gamemode.js?v=21', 'js/overview.js?v=21', 'js/zoomctl.js?v=21', 'js/restrict.js?v=21', 'js/navi.js?v=21', 'js/sat.js?v=21', 'js/puzzle-logic.js?v=21', 'js/puzzle-index.js?v=21', 'js/puzzle.js?v=21', 'js/controls.js?v=21', 'js/quizmode.js?v=21', 'js/ui.js?v=21', 'js/horgen.js?v=21', 'js/horgenmode.js?v=21',
   'vendor/maplibre/maplibre-gl.css?v=21', 'vendor/maplibre/maplibre-gl.js?v=21',
-  'data/routes-ab.json?v=21', 'data/horgen.json?v=21', 'data/horgen-geo.json?v=21', 'data/horgen-poi.json?v=21', 'data/horgen-hausnummern.json?v=21', 'data/pairs.json?v=21', 'data/graph.json?v=21', 'data/noentry.json?v=21', 'data/regions.json?v=21', 'data/regions-zh.json?v=21', 'data/regions-zg.json?v=21', 'data/regions-sg.json?v=21', 'data/regions-sz.json?v=21', 'data/regions-ch.json?v=21',
+  'data/routes-ab.json?v=21', 'data/horgen.json?v=21', 'data/horgen-geo.json?v=21', 'data/gem/index.json?v=21', 'data/gem/zh.json?v=21', 'data/gem/zh-orte.json?v=21', 'data/horgen-poi.json?v=21', 'data/horgen-hausnummern.json?v=21', 'data/pairs.json?v=21', 'data/graph.json?v=21', 'data/noentry.json?v=21', 'data/regions.json?v=21', 'data/regions-zh.json?v=21', 'data/regions-zg.json?v=21', 'data/regions-sg.json?v=21', 'data/regions-sz.json?v=21', 'data/regions-ch.json?v=21',
   // Testseite Training (training.html): nur ergaenzt
   'training.html', 'training.css?v=21', 'js/training.js?v=21', 'js/training-logic.js?v=21',
 ];
@@ -55,8 +55,9 @@ self.addEventListener('fetch', (e) => {
     const isTile = /\.(pbf|png)$/.test(url.pathname) && /^\/(planet|natural_earth)\//.test(url.pathname);
     return e.respondWith(isTile ? tile(req, VTILES, MAX_VTILES) : networkFirst(req));   // Stil/TileJSON/Schriften: aktuell bevorzugen
   }
+  // Gemeinde-/Ortschaftsgrenzen (Trainieren, data/gem): ZH ist vorab gespeichert, SZ/SG/ZG erst wenn gewaehlt oder im Bild, danach offline.
   // Puzzle-Gebiete (Bezirke von ZH/ZG/SZ): nur der gewaehlte Bezirk wird geladen und danach fuer offline gemerkt (je 5-45 KB gzip).
-  if (url.origin === location.origin && url.pathname.includes('/data/pz/')) {
+  if (url.origin === location.origin && (url.pathname.includes('/data/pz/') || url.pathname.includes('/data/gem/'))) {
     return e.respondWith(caches.match(req).then((r) => r || fetch(req).then((res) => { if (res.ok) { const c = res.clone(); caches.open(SHELL).then((ch) => ch.put(req, c)); } return res; })));
   }
   if (url.origin !== location.origin) return; // alles andere (z. B. Nominatim) nie anfassen
