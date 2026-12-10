@@ -1,11 +1,11 @@
 // Trainings-Seite (Testseite): Orte, Strassen, Verbindungen und Hausnummern im Bezirk Horgen ueben.
 // Eigener Lernstand (localStorage TRAIN_KEY), die Haupt-App wird nicht veraendert. Lernhilfe, kein Navi.
 // Karte: Leaflet lokal (vendor/leaflet), OSM-Kacheln oder Luftbild swisstopo SWISSIMAGE (SAT_URL), nur was auf dem Bildschirm ist.
-import { PLACES, TYP_ICON } from './places.js?v=20';
-import { unpackHouses, distToChains, conStreetIds } from './horgen.js?v=20';
-import { formatDistance } from './geo.js?v=20';
-import { SAT_URL } from './map3d.js?v=20';
-import * as T from './training-logic.js?v=20';
+import { PLACES, TYP_ICON } from './places.js?v=21';
+import { unpackHouses, distToChains, conStreetIds } from './horgen.js?v=21';
+import { formatDistance } from './geo.js?v=21';
+import { SAT_URL } from './map3d.js?v=21';
+import * as T from './training-logic.js?v=21';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -14,10 +14,10 @@ const st = T.readTrain(localStorage);
 const save = () => T.writeTrain(localStorage, st);
 
 const [data, pz, geo, rawHouses] = await Promise.all([
-  fetch('data/horgen.json?v=20').then((r) => r.json()),
+  fetch('data/horgen.json?v=21').then((r) => r.json()),
   fetch('data/pz/zh-horgen.json').then((r) => r.json()),
-  fetch('data/horgen-geo.json?v=20').then((r) => r.json()),
-  fetch('data/horgen-hausnummern.json?v=20').then((r) => r.json()).catch(() => null),
+  fetch('data/horgen-geo.json?v=21').then((r) => r.json()),
+  fetch('data/horgen-hausnummern.json?v=21').then((r) => r.json()).catch(() => null),
 ]);
 const items = T.buildItems(data, PLACES, unpackHouses(rawHouses));
 const gemName = items.set.gemName;

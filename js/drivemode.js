@@ -2,11 +2,11 @@
 // ist stark herangezoomt und dreht sich in Fahrtrichtung (CSS-Drehung des Karten-Containers).
 // Oben ein Navi-Balken (Strasse, naechster Abbieger, Distanz), unten Steuerung, dazwischen
 // Pruefungsfragen ("Wohin geht es?", "Welcher Ort kommt als Naechstes?"). Alles ist Simulation.
-import { BASE_SPEED, posAt, headingAt, angleDiff, currentStep, nextDecision, instruction, shortDist, placesAlong, planQuestions, questionText, streetName, prepRoute } from './drive.js?v=20';
-import { recordWrong, recordRight, allKeys } from './repeat.js?v=20';
-import { formatDistance } from './geo.js?v=20';
-import { naviBanner, renderBanner, etaInfo, driveManeuvers } from './navi.js?v=20';
-import { $, el, toast, speak } from './ui.js?v=20';
+import { BASE_SPEED, posAt, headingAt, angleDiff, currentStep, nextDecision, instruction, shortDist, placesAlong, planQuestions, questionText, streetName, prepRoute } from './drive.js?v=21';
+import { recordWrong, recordRight, allKeys } from './repeat.js?v=21';
+import { formatDistance } from './geo.js?v=21';
+import { naviBanner, renderBanner, etaInfo, driveManeuvers } from './navi.js?v=21';
+import { $, el, toast, speak } from './ui.js?v=21';
 
 export function initDrive(ctx) {
   const { L, map, store, gl } = ctx;

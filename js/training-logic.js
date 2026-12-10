@@ -4,8 +4,8 @@
 // Daten: data/horgen.json (Ziele, Strassen, Verbindungen), data/horgen-geo.json (Strassen-Linien),
 // data/horgen-hausnummern.json (Hausnummern), data/pz/zh-horgen.json (Gemeindegrenzen, Koordinaten [lng, lat]).
 // Quelle: © OpenStreetMap-Mitwirkende (ODbL), © swisstopo. Lernhilfe, kein Navi.
-import { buildSet, unpackHouses, distM, art, isUniqueStreet, conOptions } from './horgen.js?v=20';
-import { shuffle } from './quiz.js?v=20';
+import { buildSet, unpackHouses, distM, art, isUniqueStreet, conOptions } from './horgen.js?v=21';
+import { shuffle } from './quiz.js?v=21';
 
 export const TRAIN_KEY = 'taxi-lernkarte-training-v1';
 const MIN = 60e3, DAY = 24 * 3600e3;

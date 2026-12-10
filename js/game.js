@@ -4,8 +4,8 @@
 //   - An Kreuzungen waehlt die Lenk-Eingabe (links / geradeaus / rechts) den Abzweig, der am besten passt.
 //   - Gas/Bremse steuern das Tempo, vor Kreuzungen bremst eine kleine Fahrhilfe automatisch ab.
 //   - Missionen: "Fahre von A nach B", Kuerzester Weg (Dijkstra) fuer Hinweis, Punkte und Sterne.
-import { distanceM } from './geo.js?v=20';
-import { posAt, bearing, angleDiff } from './drive.js?v=20';
+import { distanceM } from './geo.js?v=21';
+import { posAt, bearing, angleDiff } from './drive.js?v=21';
 
 /** Verbotene Ausfahrten an Kreuzungen: Einbahnstrassen von hinten (aus dem Graphen) und Wege aus data/noentry.json (nur wenn zum Graphen passend).
  *  Ergebnis g.blocked: Map Knoten -> [{ bearing, kind }]. Daran erkennt step(), wenn jemand in einen verbotenen Weg abbiegen will. */

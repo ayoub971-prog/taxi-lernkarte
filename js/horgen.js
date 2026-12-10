@@ -1,7 +1,7 @@
 // Lernset «Bezirk Horgen»: reine Logik ohne Browser (wird mit "node --test" geprueft).
 // Daten: data/horgen.json (Ziele, Strassen, Verbindungen), data/horgen-geo.json (Strassen-Linien), data/horgen-poi.json (Abzeichen).
 // Quelle aller Daten: © OpenStreetMap-Mitwirkende, ODbL 1.0. Gebaut mit tools/build-horgen.mjs.
-import { shuffle } from './quiz.js?v=20';
+import { shuffle } from './quiz.js?v=21';
 
 /** Kategorien der kleinen runden Abzeichen auf der Karte. prio: kleiner = wichtiger (bleibt bei Gedraenge sichtbar). */
 export const CATS = [
