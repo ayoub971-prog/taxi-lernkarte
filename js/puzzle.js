@@ -1,5 +1,5 @@
 // Regionen-Puzzle: zuerst die echte OSM-Karte, dann Teile aus den Regionsgrenzen.
-import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, INDEX, GEBIETE_LABEL, firstMapOf, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=21';
+import { DIFFICULTY, SNAP_TOL, unionBbox, padBbox, startGame, tryPlace, remaining, formatTime, labelPoint, shuffle, MAPS, INDEX, GEBIETE_LABEL, firstMapOf, mapById, pieceLabel, STORE_KEY, readStore, bestKey, snapshotProgress } from './puzzle-logic.js?v=22';
 
 // Ruhige Farben fuer die Horgen-Puzzles (wenige, gedaempft); die uebrigen Karten behalten ihre kraeftigen Farben.
 const CALM = ['#4f7fb8', '#5f9a63', '#c79a3a', '#8a6fb5', '#cc6f78', '#3b9a94'];
@@ -20,7 +20,7 @@ let data, regions, ids, byId, geoBbox;
 async function loadMapData(spec) {
   if (dataCache.has(spec.id)) return dataCache.get(spec.id);
   let raw = fileCache.get(spec.file);
-  if (!raw) { raw = await (await fetch(`${spec.file}?v=21`)).json(); fileCache.set(spec.file, raw); }
+  if (!raw) { raw = await (await fetch(`${spec.file}?v=22`)).json(); fileCache.set(spec.file, raw); }
   // Ortschafts-Puzzles: eine gemeinsame Datei, je Gemeinde ein Teil davon
   const d = spec.part ? { ...raw, title: spec.title, regions: raw.orte[spec.part] || [] } : raw;
   dataCache.set(spec.id, d);

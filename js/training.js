@@ -1,11 +1,11 @@
 // Trainings-Seite (Testseite): Orte, Strassen, Verbindungen und Hausnummern im Bezirk Horgen ueben.
 // Eigener Lernstand (localStorage TRAIN_KEY), die Haupt-App wird nicht veraendert. Lernhilfe, kein Navi.
 // Karte: Leaflet lokal (vendor/leaflet), OSM-Kacheln oder Luftbild swisstopo SWISSIMAGE (SAT_URL), nur was auf dem Bildschirm ist.
-import { PLACES, TYP_ICON } from './places.js?v=21';
-import { unpackHouses, distToChains, conStreetIds } from './horgen.js?v=21';
-import { formatDistance } from './geo.js?v=21';
-import { SAT_URL } from './map3d.js?v=21';
-import * as T from './training-logic.js?v=21';
+import { PLACES, TYP_ICON } from './places.js?v=22';
+import { unpackHouses, distToChains, conStreetIds } from './horgen.js?v=22';
+import { formatDistance } from './geo.js?v=22';
+import { SAT_URL } from './map3d.js?v=22';
+import * as T from './training-logic.js?v=22';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -15,10 +15,10 @@ const save = () => T.writeTrain(localStorage, st);
 
 const getJson = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(url + ' ' + r.status); return r.json(); });
 const [data, gidx, geo, rawHouses] = await Promise.all([
-  fetch('data/horgen.json?v=21').then((r) => r.json()),
-  getJson('data/gem/index.json?v=21'),
-  fetch('data/horgen-geo.json?v=21').then((r) => r.json()),
-  fetch('data/horgen-hausnummern.json?v=21').then((r) => r.json()).catch(() => null),
+  fetch('data/horgen.json?v=22').then((r) => r.json()),
+  getJson('data/gem/index.json?v=22'),
+  fetch('data/horgen-geo.json?v=22').then((r) => r.json()),
+  fetch('data/horgen-hausnummern.json?v=22').then((r) => r.json()).catch(() => null),
 ]);
 /** Gemeinde- und Ortschaftsgrenzen je Kanton: erst laden, wenn der Kanton im Bild oder gewaehlt ist (data/gem/<k>.json und <k>-orte.json). */
 const G = { kt: {}, orte: {}, pend: {} };
@@ -26,7 +26,7 @@ const ktInfo = Object.fromEntries(gidx.kantone.map((k) => [k.id, k]));
 function loadKt(id, orte = false) {
   const store = orte ? G.orte : G.kt, key = (orte ? 'o' : 'g') + id;
   if (store[id]) return Promise.resolve(store[id]);
-  return (G.pend[key] ||= getJson(`data/gem/${id}${orte ? '-orte' : ''}.json?v=21`).then((d) => { store[id] = d; if (!orte) d.byId = Object.fromEntries(d.gemeinden.map((g) => [g.id, g])); return d; }).catch(() => { delete G.pend[key]; return null; }));
+  return (G.pend[key] ||= getJson(`data/gem/${id}${orte ? '-orte' : ''}.json?v=22`).then((d) => { store[id] = d; if (!orte) d.byId = Object.fromEntries(d.gemeinden.map((g) => [g.id, g])); return d; }).catch(() => { delete G.pend[key]; return null; }));
 }
 await loadKt('zh');   // Heimat (Bezirk Horgen), im Service Worker vorab gespeichert
 if (T.KANTONE.includes(st.kanton) && st.kanton !== 'zh') await loadKt(st.kanton);   // zuletzt gewaehlter Kanton

@@ -10,7 +10,7 @@
 //  - 3D-Ansicht: Vektorkacheln, Stil, Schriften und Symbole von tiles.openfreemap.org werden ebenfalls nur gemerkt, wenn du sie
 //    angesehen hast (max. 600 Dateien, 7 Tage). Auch hier: kein Vorab-Laden.
 // NEUE VERSION VEROEFFENTLICHEN: VERSION erhoehen (am einfachsten: node tools/bump-version.mjs 2).
-const VERSION = '21';
+const VERSION = '22';
 const SHELL = `taxi-lernkarte-shell-v${VERSION}`;
 const TILES = 'taxi-lernkarte-tiles';
 const MAX_TILES = 400;
@@ -21,17 +21,17 @@ const MAX_STILES = 400;
 const TILE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 
 const ASSETS = [
-  './', 'index.html', 'puzzle.html', 'puzzle.css?v=21', 'styles.css?v=21', 'manifest.webmanifest?v=21', 'puzzle.webmanifest?v=21',
-  'icons/icon.svg?v=21', 'icons/icon-192.png?v=21', 'icons/icon-512.png?v=21', 'icons/icon-maskable-512.png?v=21',
-  'icons/puzzle.svg?v=21', 'icons/puzzle-192.png?v=21', 'icons/puzzle-512.png?v=21', 'icons/puzzle-maskable-512.png?v=21',
-  'vendor/leaflet/leaflet.css?v=21', 'vendor/leaflet/leaflet.js?v=21',
+  './', 'index.html', 'puzzle.html', 'puzzle.css?v=22', 'styles.css?v=22', 'manifest.webmanifest?v=22', 'puzzle.webmanifest?v=22',
+  'icons/icon.svg?v=22', 'icons/icon-192.png?v=22', 'icons/icon-512.png?v=22', 'icons/icon-maskable-512.png?v=22',
+  'icons/puzzle.svg?v=22', 'icons/puzzle-192.png?v=22', 'icons/puzzle-512.png?v=22', 'icons/puzzle-maskable-512.png?v=22',
+  'vendor/leaflet/leaflet.css?v=22', 'vendor/leaflet/leaflet.js?v=22',
   'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png', 'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png', 'vendor/leaflet/images/marker-shadow.png',
-  'js/app.js?v=21', 'js/places.js?v=21', 'js/geo.js?v=21', 'js/quiz.js?v=21', 'js/store.js?v=21', 'js/progress.js?v=21', 'js/repeat.js?v=21',
-  'js/drive.js?v=21', 'js/drivemode.js?v=21', 'js/map3d.js?v=21', 'js/labels.js?v=21', 'js/game.js?v=21', 'js/gamemode.js?v=21', 'js/overview.js?v=21', 'js/zoomctl.js?v=21', 'js/restrict.js?v=21', 'js/navi.js?v=21', 'js/sat.js?v=21', 'js/puzzle-logic.js?v=21', 'js/puzzle-index.js?v=21', 'js/puzzle.js?v=21', 'js/controls.js?v=21', 'js/quizmode.js?v=21', 'js/ui.js?v=21', 'js/horgen.js?v=21', 'js/horgenmode.js?v=21',
-  'vendor/maplibre/maplibre-gl.css?v=21', 'vendor/maplibre/maplibre-gl.js?v=21',
-  'data/routes-ab.json?v=21', 'data/horgen.json?v=21', 'data/horgen-geo.json?v=21', 'data/gem/index.json?v=21', 'data/gem/zh.json?v=21', 'data/gem/zh-orte.json?v=21', 'data/horgen-poi.json?v=21', 'data/horgen-hausnummern.json?v=21', 'data/pairs.json?v=21', 'data/graph.json?v=21', 'data/noentry.json?v=21', 'data/regions.json?v=21', 'data/regions-zh.json?v=21', 'data/regions-zg.json?v=21', 'data/regions-sg.json?v=21', 'data/regions-sz.json?v=21', 'data/regions-ch.json?v=21',
+  'js/app.js?v=22', 'js/places.js?v=22', 'js/geo.js?v=22', 'js/quiz.js?v=22', 'js/store.js?v=22', 'js/progress.js?v=22', 'js/repeat.js?v=22',
+  'js/drive.js?v=22', 'js/drivemode.js?v=22', 'js/map3d.js?v=22', 'js/labels.js?v=22', 'js/game.js?v=22', 'js/gamemode.js?v=22', 'js/overview.js?v=22', 'js/zoomctl.js?v=22', 'js/restrict.js?v=22', 'js/navi.js?v=22', 'js/sat.js?v=22', 'js/puzzle-logic.js?v=22', 'js/puzzle-index.js?v=22', 'js/puzzle.js?v=22', 'js/controls.js?v=22', 'js/quizmode.js?v=22', 'js/ui.js?v=22', 'js/horgen.js?v=22', 'js/horgenmode.js?v=22',
+  'vendor/maplibre/maplibre-gl.css?v=22', 'vendor/maplibre/maplibre-gl.js?v=22',
+  'data/routes-ab.json?v=22', 'data/horgen.json?v=22', 'data/horgen-geo.json?v=22', 'data/gem/index.json?v=22', 'data/gem/zh.json?v=22', 'data/gem/zh-orte.json?v=22', 'data/horgen-poi.json?v=22', 'data/horgen-hausnummern.json?v=22', 'data/pairs.json?v=22', 'data/graph.json?v=22', 'data/noentry.json?v=22', 'data/regions.json?v=22', 'data/regions-zh.json?v=22', 'data/regions-zg.json?v=22', 'data/regions-sg.json?v=22', 'data/regions-sz.json?v=22', 'data/regions-ch.json?v=22',
   // Testseite Training (training.html): nur ergaenzt
-  'training.html', 'training.css?v=21', 'js/training.js?v=21', 'js/training-logic.js?v=21',
+  'training.html', 'training.css?v=22', 'js/training.js?v=22', 'js/training-logic.js?v=22',
 ];
 
 self.addEventListener('install', (e) => {
